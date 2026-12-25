@@ -67,6 +67,7 @@ class MainActivity : AppCompatActivity() {
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
         val navView = findViewById<NavigationView>(R.id.navView)
         val btnMenu = findViewById<TextView>(R.id.btnMenu)
+        val btnMore = findViewById<TextView>(R.id.btnMore)
 
         val tabSsh = findViewById<TextView>(R.id.tabSsh)
         val tabLog = findViewById<TextView>(R.id.tabLog)
@@ -115,6 +116,18 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnMenu.setOnClickListener { drawerLayout.openDrawer(GravityCompat.START) }
+
+        btnMore.setOnClickListener {
+            MoreMenuHelper.showMainMenu(
+                activity = this,
+                onClearConfig = {
+                    etAccount.setText("")
+                    getSharedPreferences("sanggar_prefs", MODE_PRIVATE).edit().clear().apply()
+                    tvLog.append("\n[CONFIG] Semua pengaturan direset.")
+                },
+                onAppendLog = { msg -> tvLog.append("\n$msg") }
+            )
+        }
 
         navView.setNavigationItemSelectedListener { item ->
             drawerLayout.closeDrawer(GravityCompat.START)
