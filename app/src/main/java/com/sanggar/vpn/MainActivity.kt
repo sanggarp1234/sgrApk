@@ -5,11 +5,14 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -80,6 +83,16 @@ class MainActivity : AppCompatActivity() {
         val cbDns = findViewById<CheckBox>(R.id.cbDns)
         val cbV2ray = findViewById<CheckBox>(R.id.cbV2ray)
 
+        // Default tercentang seperti HTTP Custom
+        cbPayload.isChecked = true
+        cbEnhanced.isChecked = true
+        cbDns.isChecked = true
+
+        // Klik/centang Use Payload langsung buka kotak 3D Payload
+        cbPayload.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked) showPayload3dDialog()
+        }
+
         fun showSshTab() {
             panelSsh.visibility = View.VISIBLE
             panelLog.visibility = View.GONE
@@ -99,8 +112,8 @@ class MainActivity : AppCompatActivity() {
         navView.setNavigationItemSelectedListener { item ->
             drawerLayout.closeDrawer(GravityCompat.START)
             when (item.itemId) {
-                R.id.nav_payload -> showInputDialog("Payload", "payload_key", "GET / HTTP/1.1[crlf]Host: [host_port][crlf][crlf]", true)
-                R.id.nav_sni -> showInputDialog("SNI / Bug Host", "sni_key", "contoh: cdn.example.com", false)
+                R.id.nav_payload -> showPayload3dDialog()
+                R.id.nav_sni -> showSni3dDialog()
                 R.id.nav_battery -> openBatterySaver()
                 R.id.nav_about -> showAboutDialog()
             }
@@ -177,23 +190,61 @@ class MainActivity : AppCompatActivity() {
         return Quad(hostPort[0], port, userPass[0], userPass[1])
     }
 
-    private fun showInputDialog(title: String, prefKey: String, hint: String, multiline: Boolean) {
+    private fun showPayload3dDialog() {
         val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
-        val input = EditText(this).apply {
-            setHint(hint)
-            setText(prefs.getString(prefKey, ""))
-            if (multiline) minLines = 3
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_payload_3d, null)
+        val tvTitle = view.findViewById<TextView>(R.id.tvDialogTitle)
+        val btnClose = view.findViewById<TextView>(R.id.btnCloseDialog)
+        val etPayload = view.findViewById<EditText>(R.id.etPayloadInput)
+        val etProxy = view.findViewById<EditText>(R.id.etRemoteProxy)
+        val btnApply = view.findViewById<TextView>(R.id.btnApplyDialog)
+
+        tvTitle.text = "Payload"
+        etPayload.setText(prefs.getString("payload_key", ""))
+        etProxy.setText(prefs.getString("proxy_key", ""))
+
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnApply.setOnClickListener {
+            prefs.edit()
+                .putString("payload_key", etPayload.text.toString())
+                .putString("proxy_key", etProxy.text.toString())
+                .apply()
+            tvLog.append("\n[CONFIG] Payload & Remote Proxy diperbarui.")
+            Toast.makeText(this, "Payload diterapkan", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
         }
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setView(input)
-            .setPositiveButton("Simpan") { _, _ ->
-                prefs.edit().putString(prefKey, input.text.toString()).apply()
-                tvLog.append("\n[CONFIG] $title diperbarui.")
-                Toast.makeText(this, "$title tersimpan", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Batal", null)
-            .show()
+        dialog.show()
+    }
+
+    private fun showSni3dDialog() {
+        val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_payload_3d, null)
+        val tvTitle = view.findViewById<TextView>(R.id.tvDialogTitle)
+        val btnClose = view.findViewById<TextView>(R.id.btnCloseDialog)
+        val etSni = view.findViewById<EditText>(R.id.etPayloadInput)
+        val etProxy = view.findViewById<EditText>(R.id.etRemoteProxy)
+        val btnApply = view.findViewById<TextView>(R.id.btnApplyDialog)
+
+        tvTitle.text = "SNI / Bug Host"
+        etSni.hint = "contoh: cdn.example.com"
+        etSni.minLines = 1
+        etSni.setText(prefs.getString("sni_key", ""))
+        etProxy.visibility = View.GONE
+
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnApply.setOnClickListener {
+            prefs.edit().putString("sni_key", etSni.text.toString()).apply()
+            tvLog.append("\n[CONFIG] SNI diperbarui.")
+            Toast.makeText(this, "SNI diterapkan", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+        dialog.show()
     }
 
     private fun openBatterySaver() {

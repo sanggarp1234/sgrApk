@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Bayangan 3D bawah -->
+    <item android:top="4dp" android:left="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#003D1A" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+    <!-- Kotak utama -->
+    <item android:bottom="4dp" android:right="4dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:startColor="#101814"
+                android:endColor="#070C09"
+                android:angle="270" />
+            <stroke android:width="2dp" android:color="#00E676" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</layer-list>
