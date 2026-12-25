@@ -39,20 +39,36 @@ class MainActivity : AppCompatActivity() {
 
     private var connected = false
     private var fabMenuOpen = false
+    private var isUpdatingChecks = false
+    private var isConfigLocked = false
+
     private lateinit var tvLog: TextView
     private lateinit var btnConnect: TextView
     private lateinit var etAccount: EditText
+    private lateinit var tvNoteTitle: TextView
+    private lateinit var tvNote: TextView
     private lateinit var cbPayload: CheckBox
     private lateinit var cbEnhanced: CheckBox
     private lateinit var cbDns: CheckBox
     private lateinit var cbSsl: CheckBox
     private lateinit var cbSlowDns: CheckBox
     private lateinit var cbV2ray: CheckBox
+    private lateinit var fabAdd: TextView
+    private lateinit var fabMenuContainer: LinearLayout
 
     private var pendingHost = ""
     private var pendingPort = 22
     private var pendingUser = ""
     private var pendingPass = ""
+
+    private val openFileLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            val uri = result.data?.data ?: return@registerForActivityResult
+            loadConfigFromUri(uri)
+        }
+    }
 
     private val vpnPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -78,7 +94,6 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        requestStoragePermissionIfNeeded()
         ensureSampleConfigFile()
 
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
@@ -88,7 +103,11 @@ class MainActivity : AppCompatActivity() {
         val btnV2ray = findViewById<ImageView>(R.id.btnSettings)
 
         btnV2ray.setOnClickListener {
-            startActivity(Intent(this, V2raySettingsActivity::class.java))
+            if (isConfigLocked) {
+                showLocked3dDialog()
+            } else {
+                startActivity(Intent(this, V2raySettingsActivity::class.java))
+            }
         }
 
         val tabSsh = findViewById<TextView>(R.id.tabSsh)
@@ -100,9 +119,11 @@ class MainActivity : AppCompatActivity() {
         etAccount = findViewById(R.id.etAccount)
         btnConnect = findViewById(R.id.btnConnect)
         tvLog = findViewById(R.id.tvLogOutput)
+        tvNoteTitle = findViewById(R.id.tvConfigNoteTitle)
+        tvNote = findViewById(R.id.tvConfigNote)
 
-        val fabAdd = findViewById<TextView>(R.id.fabAdd)
-        val fabMenuContainer = findViewById<LinearLayout>(R.id.fabMenuContainer)
+        fabAdd = findViewById(R.id.fabAdd)
+        fabMenuContainer = findViewById(R.id.fabMenuContainer)
         val btnSaveConfig = findViewById<TextView>(R.id.btnSaveConfig)
         val btnOpenConfig = findViewById<TextView>(R.id.btnOpenConfig)
         val btnCloudConfig = findViewById<TextView>(R.id.btnCloudConfig)
@@ -118,9 +139,34 @@ class MainActivity : AppCompatActivity() {
         cbEnhanced.isChecked = true
         cbDns.isChecked = true
 
-        cbPayload.setOnCheckedChangeListener { _, isChecked ->
-            if (isChecked) showPayload3dDialog()
+        // Aturan ceklis otomatis V2Ray (seperti HTTP Custom)
+        cbV2ray.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingChecks) return@setOnCheckedChangeListener
+            if (isChecked) {
+                isUpdatingChecks = true
+                cbPayload.isChecked = false
+                cbEnhanced.isChecked = false
+                cbSsl.isChecked = false
+                cbSlowDns.isChecked = false
+                isUpdatingChecks = false
+            }
         }
+
+        val disableV2rayListener = { cb: CheckBox, checked: Boolean ->
+            if (!isUpdatingChecks && checked && cbV2ray.isChecked) {
+                isUpdatingChecks = true
+                cbV2ray.isChecked = false
+                isUpdatingChecks = false
+            }
+            if (!isUpdatingChecks && cb == cbPayload && checked) {
+                if (isConfigLocked) showLocked3dDialog() else showPayload3dDialog()
+            }
+        }
+
+        cbPayload.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbPayload, c) }
+        cbEnhanced.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbEnhanced, c) }
+        cbSsl.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbSsl, c) }
+        cbSlowDns.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbSlowDns, c) }
 
         fun showSshTab() {
             panelSsh.visibility = View.VISIBLE
@@ -153,23 +199,34 @@ class MainActivity : AppCompatActivity() {
                 return false
             }
         })
-        swipeContainer.setOnTouchListener { _, event -> gestureDetector.onTouchEvent(event) }
-        panelSsh.setOnTouchListener { _, event -> gestureDetector.onTouchEvent(event) }
-        panelLog.setOnTouchListener { _, event -> gestureDetector.onTouchEvent(event); false }
-
-        fun toggleFabMenu() {
-            fabMenuOpen = !fabMenuOpen
-            fabMenuContainer.visibility = if (fabMenuOpen) View.VISIBLE else View.GONE
-            fabAdd.text = if (fabMenuOpen) "×" else "+"
+        swipeContainer.setOnTouchListener { _, event ->
+            if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
+            gestureDetector.onTouchEvent(event)
+        }
+        panelSsh.setOnTouchListener { _, event ->
+            if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
+            gestureDetector.onTouchEvent(event)
+        }
+        panelLog.setOnTouchListener { _, event ->
+            if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
+            gestureDetector.onTouchEvent(event)
+            false
         }
 
-        btnMenu.setOnClickListener { drawerLayout.openDrawer(GravityCompat.START) }
+        btnMenu.setOnClickListener {
+            closeFabMenu()
+            drawerLayout.openDrawer(GravityCompat.START)
+        }
 
         btnMore.setOnClickListener {
+            closeFabMenu()
             MoreMenuHelper.showMainMenu(
                 activity = this,
                 onClearConfig = {
                     etAccount.setText("")
+                    isConfigLocked = false
+                    tvNoteTitle.visibility = View.GONE
+                    tvNote.visibility = View.GONE
                     getSharedPreferences("sanggar_prefs", MODE_PRIVATE).edit().clear().apply()
                     tvLog.append("\n[KONFIG] Semua pengaturan direset.")
                 },
@@ -180,8 +237,8 @@ class MainActivity : AppCompatActivity() {
         navView.setNavigationItemSelectedListener { item ->
             drawerLayout.closeDrawer(GravityCompat.START)
             when (item.itemId) {
-                R.id.nav_payload -> showPayload3dDialog()
-                R.id.nav_sni -> showSni3dDialog()
+                R.id.nav_payload -> if (isConfigLocked) showLocked3dDialog() else showPayload3dDialog()
+                R.id.nav_sni -> if (isConfigLocked) showLocked3dDialog() else showSni3dDialog()
                 R.id.nav_battery -> openBatterySaver()
                 R.id.nav_about -> showAboutDialog()
             }
@@ -192,6 +249,7 @@ class MainActivity : AppCompatActivity() {
         tabLog.setOnClickListener { showLogTab() }
 
         btnConnect.setOnClickListener {
+            closeFabMenu()
             if (!connected) {
                 val raw = etAccount.text.toString().trim()
                 val parsed = parseAccount(raw)
@@ -222,17 +280,17 @@ class MainActivity : AppCompatActivity() {
         fabAdd.setOnClickListener { toggleFabMenu() }
 
         btnSaveConfig.setOnClickListener {
-            toggleFabMenu()
+            closeFabMenu()
             if (checkAndAskStorage()) showSaveConfig3dDialog()
         }
 
         btnOpenConfig.setOnClickListener {
-            toggleFabMenu()
-            if (checkAndAskStorage()) showOpenConfig3dDialog()
+            closeFabMenu()
+            openSystemFilePicker()
         }
 
         btnCloudConfig.setOnClickListener {
-            toggleFabMenu()
+            closeFabMenu()
             Toast.makeText(this, "Konfig Cloud (segera hadir)", Toast.LENGTH_SHORT).show()
         }
 
@@ -242,6 +300,120 @@ class MainActivity : AppCompatActivity() {
         } else {
             registerReceiver(logReceiver, filter)
         }
+    }
+
+    private fun toggleFabMenu() {
+        fabMenuOpen = !fabMenuOpen
+        fabMenuContainer.visibility = if (fabMenuOpen) View.VISIBLE else View.GONE
+        fabAdd.text = if (fabMenuOpen) "×" else "+"
+    }
+
+    private fun closeFabMenu() {
+        if (fabMenuOpen) {
+            fabMenuOpen = false
+            fabMenuContainer.visibility = View.GONE
+            fabAdd.text = "+"
+        }
+    }
+
+    private fun openSystemFilePicker() {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+            }
+            openFileLauncher.launch(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Tidak dapat membuka file picker", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun loadConfigFromUri(uri: Uri) {
+        try {
+            val text = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
+            applyConfigJson(text, uri.lastPathSegment ?: "konfig.sg")
+        } catch (e: Exception) {
+            Toast.makeText(this, "Gagal membaca file: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun applyConfigJson(rawText: String, displayName: String) {
+        val json = JSONObject(rawText)
+        val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
+        isConfigLocked = json.optBoolean("lock_all", false)
+
+        etAccount.setText(json.optString("account", ""))
+        prefs.edit()
+            .putString("payload_key", json.optString("payload", ""))
+            .putString("proxy_key", json.optString("proxy", ""))
+            .putString("sni_key", json.optString("sni", ""))
+            .apply()
+
+        isUpdatingChecks = true
+        cbPayload.isChecked = json.optBoolean("use_payload", true)
+        cbEnhanced.isChecked = json.optBoolean("enhanced", true)
+        cbDns.isChecked = json.optBoolean("dns", true)
+        cbSsl.isChecked = json.optBoolean("ssl", false)
+        cbSlowDns.isChecked = json.optBoolean("slowdns", false)
+        cbV2ray.isChecked = json.optBoolean("v2ray", false)
+        isUpdatingChecks = false
+
+        val noteText = json.optString("note", "").trim()
+        val noteNick = json.optString("note_nick", "").trim()
+        if (noteText.isNotEmpty() || noteNick.isNotEmpty()) {
+            tvNoteTitle.visibility = View.VISIBLE
+            tvNote.visibility = View.VISIBLE
+            tvNote.text = buildString {
+                if (noteNick.isNotEmpty()) append("Powered by $noteNick\n")
+                append(noteText)
+            }
+        } else {
+            tvNoteTitle.visibility = View.GONE
+            tvNote.visibility = View.GONE
+        }
+
+        tvLog.append("\n[BUKA] File Selected: $displayName")
+        Toast.makeText(this, "File Selected: $displayName", Toast.LENGTH_LONG).show()
+    }
+
+    private fun showLocked3dDialog() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_dialog_3d)
+            setPadding(48, 42, 48, 48)
+        }
+        val title = TextView(this).apply {
+            text = "Terkunci"
+            setTextColor(Color.WHITE)
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+        }
+        val msg = TextView(this).apply {
+            text = "Konfig dikunci oleh pembuat (Locked by Creator)"
+            setTextColor(Color.parseColor("#B9F6CA"))
+            textSize = 14f
+            setPadding(0, 20, 0, 32)
+        }
+        var dialogRef: AlertDialog? = null
+        val btnOk = TextView(this).apply {
+            text = "Ok, Saya Mengerti"
+            setTextColor(Color.parseColor("#021409"))
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_btn_connect)
+            setPadding(32, 24, 32, 24)
+            setOnClickListener { dialogRef?.dismiss() }
+        }
+        root.addView(title)
+        root.addView(msg)
+        root.addView(btnOk)
+
+        val dialog = AlertDialog.Builder(this).setView(root).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setCanceledOnTouchOutside(true)
+        dialogRef = dialog
+        dialog.show()
     }
 
     private fun checkAndAskStorage(): Boolean {
@@ -259,18 +431,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return true
-    }
-
-    private fun requestStoragePermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (!Environment.isExternalStorageManager()) {
-                tvLogOrIgnore("[INFO] Izinkan akses file agar ConfigSanggar muncul di penyimpanan telepon.")
-            }
-        }
-    }
-
-    private fun tvLogOrIgnore(msg: String) {
-        if (::tvLog.isInitialized) tvLog.append("\n$msg")
     }
 
     private fun getConfigDir(): File {
@@ -295,57 +455,13 @@ class MainActivity : AppCompatActivity() {
                     put("ssl", false)
                     put("slowdns", false)
                     put("v2ray", false)
+                    put("lock_all", false)
+                    put("note_nick", "SanggarVPN")
+                    put("note", "Contoh konfig siap pakai.")
                 }
                 sample.writeText(json.toString(2))
             }
         } catch (_: Exception) {}
-    }
-
-    private fun showOpenConfig3dDialog() {
-        ensureSampleConfigFile()
-        val dir = getConfigDir()
-        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".sg") }
-            ?.sortedBy { it.name }
-            ?: emptyList()
-
-        if (files.isEmpty()) {
-            Toast.makeText(this, "Folder ConfigSanggar di penyimpanan telepon masih kosong", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val names = files.map { it.name }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Buka dari ConfigSanggar")
-            .setItems(names) { _, which ->
-                loadConfigFile(files[which])
-            }
-            .setNegativeButton("Tutup", null)
-            .show()
-    }
-
-    private fun loadConfigFile(file: File) {
-        try {
-            val json = JSONObject(file.readText())
-            val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
-            etAccount.setText(json.optString("account", ""))
-            prefs.edit()
-                .putString("payload_key", json.optString("payload", ""))
-                .putString("proxy_key", json.optString("proxy", ""))
-                .putString("sni_key", json.optString("sni", ""))
-                .apply()
-
-            cbPayload.isChecked = json.optBoolean("use_payload", true)
-            cbEnhanced.isChecked = json.optBoolean("enhanced", true)
-            cbDns.isChecked = json.optBoolean("dns", true)
-            cbSsl.isChecked = json.optBoolean("ssl", false)
-            cbSlowDns.isChecked = json.optBoolean("slowdns", false)
-            cbV2ray.isChecked = json.optBoolean("v2ray", false)
-
-            tvLog.append("\n[BUKA] /ConfigSanggar/${file.name} berhasil dimuat.")
-            Toast.makeText(this, "Dimuat: ${file.name}", Toast.LENGTH_SHORT).show()
-        } catch (e: Exception) {
-            Toast.makeText(this, "Gagal membaca ${file.name}: ${e.message}", Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun startVpnService() {
@@ -390,6 +506,7 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = AlertDialog.Builder(this).setView(view).create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setCanceledOnTouchOutside(true)
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnApply.setOnClickListener {
@@ -421,6 +538,7 @@ class MainActivity : AppCompatActivity() {
 
         val dialog = AlertDialog.Builder(this).setView(view).create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setCanceledOnTouchOutside(true)
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnApply.setOnClickListener {
@@ -437,15 +555,25 @@ class MainActivity : AppCompatActivity() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_save_config_3d, null)
         val btnClose = view.findViewById<TextView>(R.id.btnCloseSave)
         val etFilename = view.findViewById<EditText>(R.id.etFilename)
+        val cbLockAll = view.findViewById<CheckBox>(R.id.cbLockAll)
+        val cbEnableNote = view.findViewById<CheckBox>(R.id.cbEnableNote)
+        val layoutNoteInputs = view.findViewById<LinearLayout>(R.id.layoutNoteInputs)
+        val etNoteNick = view.findViewById<EditText>(R.id.etNoteNick)
+        val etNoteContent = view.findViewById<EditText>(R.id.etNoteContent)
         val btnSave = view.findViewById<TextView>(R.id.btnDoSaveConfig)
+
+        cbEnableNote.setOnCheckedChangeListener { _, isChecked ->
+            layoutNoteInputs.visibility = if (isChecked) View.VISIBLE else View.GONE
+        }
 
         val dialog = AlertDialog.Builder(this).setView(view).create()
         dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setCanceledOnTouchOutside(true)
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
             try {
-                val rawName = etFilename.text.toString().trim().ifBlank { "Tester" }
+                val rawName = etFilename.text.toString().trim().ifBlank { "contoh" }
                 val fileName = if (rawName.endsWith(".sg")) rawName else "$rawName.sg"
                 val outFile = File(getConfigDir(), fileName)
 
@@ -460,10 +588,15 @@ class MainActivity : AppCompatActivity() {
                     put("ssl", cbSsl.isChecked)
                     put("slowdns", cbSlowDns.isChecked)
                     put("v2ray", cbV2ray.isChecked)
+                    put("lock_all", cbLockAll.isChecked)
+                    if (cbEnableNote.isChecked) {
+                        put("note_nick", etNoteNick.text.toString().trim())
+                        put("note", etNoteContent.text.toString().trim())
+                    }
                 }
                 outFile.writeText(json.toString(2))
-                tvLog.append("\n[SIMPAN] Tersimpan di /ConfigSanggar/$fileName")
-                Toast.makeText(this, "Tersimpan di Penyimpanan Telepon/ConfigSanggar/$fileName", Toast.LENGTH_LONG).show()
+                tvLog.append("\n[SIMPAN] Berhasil menyimpan ${outFile.absolutePath}")
+                Toast.makeText(this, "Saving config success ${outFile.absolutePath}", Toast.LENGTH_LONG).show()
                 dialog.dismiss()
             } catch (e: Exception) {
                 Toast.makeText(this, "Gagal menyimpan: ${e.message}", Toast.LENGTH_SHORT).show()

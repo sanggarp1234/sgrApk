@@ -1,184 +1,205 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog_3d"
-    android:orientation="vertical"
-    android:padding="18dp">
+    android:layout_height="wrap_content">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingBottom="10dp">
+        android:background="@drawable/bg_dialog_3d"
+        android:orientation="vertical"
+        android:padding="18dp">
 
-        <TextView
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Simpan Konfig"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Simpan Konfig"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCloseSave"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:gravity="center"
+                android:text="✕"
+                android:textColor="#B9F6CA"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="12dp"
+            android:background="#1B5E20" />
+
+        <EditText
+            android:id="@+id/etFilename"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_input_neon"
+            android:hint="Nama berkas"
+            android:inputType="text"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
             android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textColorHint="#80CBC4"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbLockAll"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/selector_checkbox_neon"
+                android:paddingStart="8dp"
+                android:text="Kunci Semua"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/cbLockPayloadUnlockServer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/selector_checkbox_neon"
+                android:paddingStart="8dp"
+                android:text="Kunci Payload"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp"
+            android:orientation="horizontal">
+
+            <CheckBox
+                android:id="@+id/cbUnlockUserPass"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/selector_checkbox_neon"
+                android:paddingStart="8dp"
+                android:text="Buka User &amp; Pass"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+
+            <CheckBox
+                android:id="@+id/cbEnableNote"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:button="@drawable/selector_checkbox_neon"
+                android:paddingStart="8dp"
+                android:text="Catatan (Note)"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- Kolom Note muncul saat dicentang -->
+        <LinearLayout
+            android:id="@+id/layoutNoteInputs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/etNoteNick"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_input_neon"
+                android:hint="Powered by Nick (Maks 20 huruf)"
+                android:inputType="text"
+                android:maxLength="20"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80CBC4"
+                android:textSize="12sp" />
+
+            <EditText
+                android:id="@+id/etNoteContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_input_neon"
+                android:hint="Tulis catatan / info konfig di sini..."
+                android:inputType="textMultiLine"
+                android:minLines="3"
+                android:padding="10dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80CBC4"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/btnCloseSave"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:gravity="center"
-            android:text="✕"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="4dp"
+            android:text="Tambahan"
             android:textColor="#B9F6CA"
-            android:textSize="18sp"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="8dp"
+            android:background="#1B5E20" />
+
+        <CheckBox
+            android:id="@+id/cbLockProvider"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:button="@drawable/selector_checkbox_neon"
+            android:paddingStart="8dp"
+            android:text="Kunci Operator"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <CheckBox
+            android:id="@+id/cbExpired"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:button="@drawable/selector_checkbox_neon"
+            android:paddingStart="8dp"
+            android:text="Masa Aktif (Expired)"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/btnDoSaveConfig"
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_btn_connect"
+            android:gravity="center"
+            android:text="Simpan"
+            android:textColor="#021409"
+            android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginBottom="12dp"
-        android:background="#1B5E20" />
-
-    <EditText
-        android:id="@+id/etFilename"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:layout_marginBottom="12dp"
-        android:background="@drawable/bg_input_neon"
-        android:hint="Nama berkas"
-        android:inputType="text"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
-        android:textColor="#FFFFFF"
-        android:textColorHint="#80CBC4"
-        android:textSize="13sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <CheckBox
-            android:id="@+id/cbLockAll"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:button="@drawable/selector_checkbox_neon"
-            android:paddingStart="8dp"
-            android:text="Kunci Semua"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-
-        <CheckBox
-            android:id="@+id/cbLockPayloadUnlockServer"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:button="@drawable/selector_checkbox_neon"
-            android:paddingStart="8dp"
-            android:text="Kunci Payload"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <CheckBox
-        android:id="@+id/cbUnlockUserPass"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="10dp"
-        android:button="@drawable/selector_checkbox_neon"
-        android:paddingStart="8dp"
-        android:text="Buka Kunci User &amp; Pass"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:layout_marginBottom="4dp"
-        android:text="Tambahan"
-        android:textColor="#B9F6CA"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginBottom="8dp"
-        android:background="#1B5E20" />
-
-    <CheckBox
-        android:id="@+id/cbLockProvider"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:button="@drawable/selector_checkbox_neon"
-        android:paddingStart="8dp"
-        android:text="Kunci Operator"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <CheckBox
-        android:id="@+id/cbExpired"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:button="@drawable/selector_checkbox_neon"
-        android:paddingStart="8dp"
-        android:text="Masa Aktif (Expired)"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <CheckBox
-        android:id="@+id/cbIncludeMoreOptions"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:button="@drawable/selector_checkbox_neon"
-        android:paddingStart="8dp"
-        android:text="Sertakan Opsi Lainnya"
-        android:textColor="#FFFFFF"
-        android:textSize="12sp" />
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:layout_marginBottom="14dp"
-        android:orientation="horizontal">
-
-        <CheckBox
-            android:id="@+id/cbRemoveServerMsg"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:button="@drawable/selector_checkbox_neon"
-            android:paddingStart="8dp"
-            android:text="Hapus Pesan Server"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-
-        <CheckBox
-            android:id="@+id/cbCustomServerMsg"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:button="@drawable/selector_checkbox_neon"
-            android:paddingStart="8dp"
-            android:text="Pesan Server Kustom"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <TextView
-        android:id="@+id/btnDoSaveConfig"
-        android:layout_width="match_parent"
-        android:layout_height="46dp"
-        android:background="@drawable/bg_btn_connect"
-        android:gravity="center"
-        android:text="Simpan"
-        android:textColor="#021409"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-</LinearLayout>
+</ScrollView>
