@@ -133,6 +133,13 @@ class MainActivity : AppCompatActivity() {
         cbDns = findViewById(R.id.cbDns)
         cbSsl = findViewById(R.id.cbSsl)
         cbSlowDns = findViewById(R.id.cbSlowDns)
+
+        cbSlowDns.setOnCheckedChangeListener { buttonView, isChecked ->
+            if (isChecked) {
+                buttonView.isChecked = false
+                Toast.makeText(this, "Mohon maaf cuy fitur slowds belum tersedia...", Toast.LENGTH_SHORT).show()
+            }
+        }
         cbV2ray = findViewById(R.id.cbV2ray)
 
         cbPayload.isChecked = true
