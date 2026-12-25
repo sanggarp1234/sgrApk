@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Sanggar VPN</string>
+    <string name="app_header_title"><font color="#00E676">SanggarVPN</font> <font color="#FFFFFF">👑Pro</font></string>
 </resources>
