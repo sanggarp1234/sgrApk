@@ -43,7 +43,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Sanggar Premium"
+                        android:text="SanggarVPN"
                         android:textColor="#00E676"
                         android:textSize="22sp"
                         android:textStyle="bold|italic" />
@@ -56,14 +56,13 @@
                         android:textSize="11sp" />
                 </LinearLayout>
 
-                <TextView
+                <ImageView
                     android:id="@+id/btnSettings"
                     android:layout_width="36dp"
                     android:layout_height="40dp"
-                    android:gravity="center"
-                    android:text="⚙"
-                    android:textColor="#FFFFFF"
-                    android:textSize="20sp" />
+                    android:padding="8dp"
+                    android:src="@drawable/ic_v2ray"
+                    android:contentDescription="V2ray Settings" />
 
                 <TextView
                     android:id="@+id/btnMore"
@@ -240,7 +239,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
-                        android:text="[READY] Sanggar Premium siap."
+                        android:text="[READY] SanggarVPN siap."
                         android:textColor="#B9F6CA"
                         android:textSize="12sp" />
                 </ScrollView>

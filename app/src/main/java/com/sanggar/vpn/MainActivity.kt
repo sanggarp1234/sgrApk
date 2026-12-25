@@ -19,6 +19,7 @@ import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -82,6 +83,10 @@ class MainActivity : AppCompatActivity() {
         val navView = findViewById<NavigationView>(R.id.navView)
         val btnMenu = findViewById<TextView>(R.id.btnMenu)
         val btnMore = findViewById<TextView>(R.id.btnMore)
+        val btnV2ray = findViewById<ImageView>(R.id.btnSettings)
+        btnV2ray.setOnClickListener {
+            startActivity(Intent(this, V2raySettingsActivity::class.java))
+        }
 
         val tabSsh = findViewById<TextView>(R.id.tabSsh)
         val tabLog = findViewById<TextView>(R.id.tabLog)
@@ -458,7 +463,7 @@ class MainActivity : AppCompatActivity() {
             "https://wa.me/+6283100661823"
         )
         AlertDialog.Builder(this)
-            .setTitle("Sanggar Premium\nCONFIG SANGGAR INDONESIA • Official group")
+            .setTitle("SanggarVPN\nCONFIG SANGGAR INDONESIA • Official group")
             .setItems(links) { _, which ->
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urls[which])))
             }
