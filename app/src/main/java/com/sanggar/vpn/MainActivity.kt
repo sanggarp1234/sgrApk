@@ -619,27 +619,96 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAboutDialog() {
-        val links = arrayOf(
-            "Website (config.sanggarz.web.id)",
-            "Saluran Telegram",
-            "Grup Telegram",
-            "Saluran WhatsApp",
-            "Kontak Kami (WhatsApp)"
+        val items = listOf(
+            "Website" to "https://config.sanggarz.web.id/",
+            "Saluran Telegram" to "https://t.me/configsanggar2016",
+            "Grup Telegram" to "https://t.me/configsanggar",
+            "Saluran WhatsApp" to "https://whatsapp.com/channel/0029VaxefPcChq6R42ukO725",
+            "Kontak Kami (WhatsApp)" to "https://wa.me/+6283100661823"
         )
-        val urls = arrayOf(
-            "https://config.sanggarz.web.id/",
-            "https://t.me/configsanggar2016",
-            "https://t.me/configsanggar",
-            "https://whatsapp.com/channel/0029VaxefPcChq6R42ukO725",
-            "https://wa.me/+6283100661823"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("SanggarVPN\nCONFIG SANGGAR INDONESIA • Grup Resmi")
-            .setItems(links) { _, which ->
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urls[which])))
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_dialog_3d)
+            setPadding(48, 44, 48, 40)
+            gravity = android.view.Gravity.CENTER_HORIZONTAL
+        }
+
+        val logo = ImageView(this).apply {
+            setImageResource(R.mipmap.ic_launcher)
+            val size = (72 * resources.displayMetrics.density).toInt()
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                bottomMargin = (12 * resources.displayMetrics.density).toInt()
             }
-            .setNegativeButton("Tutup", null)
-            .show()
+        }
+
+        val title = TextView(this).apply {
+            text = "SanggarVPN"
+            setTextColor(Color.parseColor("#00E676"))
+            textSize = 20f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+        }
+
+        val subtitle = TextView(this).apply {
+            text = "CONFIG SANGGAR INDONESIA • Grup Resmi"
+            setTextColor(Color.parseColor("#B9F6CA"))
+            textSize = 12f
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 6, 0, 28)
+        }
+
+        root.addView(logo)
+        root.addView(title)
+        root.addView(subtitle)
+
+        var dialogRef: AlertDialog? = null
+
+        items.forEach { (label, url) ->
+            val btn = TextView(this).apply {
+                text = label
+                setTextColor(Color.WHITE)
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                gravity = android.view.Gravity.CENTER
+                setBackgroundResource(R.drawable.bg_input_neon)
+                setPadding(24, 24, 24, 24)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = (10 * resources.displayMetrics.density).toInt()
+                }
+                setOnClickListener {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }
+            root.addView(btn)
+        }
+
+        val btnClose = TextView(this).apply {
+            text = "Tutup"
+            setTextColor(Color.parseColor("#021409"))
+            textSize = 14f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            gravity = android.view.Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_btn_connect)
+            setPadding(24, 24, 24, 24)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (8 * resources.displayMetrics.density).toInt()
+            }
+            setOnClickListener { dialogRef?.dismiss() }
+        }
+        root.addView(btnClose)
+
+        val dialog = AlertDialog.Builder(this).setView(root).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        dialog.setCanceledOnTouchOutside(true)
+        dialogRef = dialog
+        dialog.show()
     }
 
     override fun onDestroy() {
