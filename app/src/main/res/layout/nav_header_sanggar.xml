@@ -2,23 +2,32 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#141414"
+    android:background="#050F08"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:padding="20dp">
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="SANGGAR VPN"
-        android:textColor="#22C55E"
+        android:text="Sanggar Premium"
+        android:textColor="#00E676"
         android:textSize="22sp"
-        android:textStyle="bold" />
+        android:textStyle="bold|italic" />
 
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Sanggar Dev Team • v1.0"
-        android:textColor="#9CA3AF"
-        android:textSize="12sp" />
+        android:text="CONFIG SANGGAR INDONESIA"
+        android:textColor="#B9F6CA"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:text="Official group"
+        android:textColor="#80CBC4"
+        android:textSize="11sp" />
 </LinearLayout>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_payload"
+        android:title="Payload" />
+    <item
+        android:id="@+id/nav_sni"
+        android:title="SNI" />
+    <item
+        android:id="@+id/nav_battery"
+        android:title="Penghemat Baterai" />
+    <item
+        android:id="@+id/nav_about"
+        android:title="About" />
+</menu>
