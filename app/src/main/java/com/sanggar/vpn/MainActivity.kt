@@ -1,7 +1,12 @@
 package com.sanggar.vpn
 
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
+import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -12,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
@@ -22,6 +28,33 @@ class MainActivity : AppCompatActivity() {
 
     private var connected = false
     private lateinit var tvLog: TextView
+    private lateinit var btnConnect: TextView
+    private lateinit var etAccount: EditText
+
+    private var pendingHost = ""
+    private var pendingPort = 22
+    private var pendingUser = ""
+    private var pendingPass = ""
+
+    private val vpnPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            startVpnService()
+        } else {
+            tvLog.append("\n[WARN] Izin VPN ditolak.")
+        }
+    }
+
+    private val logReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val msg = intent?.getStringExtra(SanggarVpnService.EXTRA_MSG) ?: return
+            val state = intent.getBooleanExtra(SanggarVpnService.EXTRA_STATE, false)
+            tvLog.append("\n$msg")
+            connected = state
+            btnConnect.text = if (connected) "■  DISCONNECT" else "⚡  CONNECT"
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,8 +68,8 @@ class MainActivity : AppCompatActivity() {
         val tabLog = findViewById<TextView>(R.id.tabLog)
         val panelSsh = findViewById<LinearLayout>(R.id.panelSsh)
         val panelLog = findViewById<ScrollView>(R.id.panelLog)
-        val etAccount = findViewById<EditText>(R.id.etAccount)
-        val btnConnect = findViewById<TextView>(R.id.btnConnect)
+        etAccount = findViewById(R.id.etAccount)
+        btnConnect = findViewById(R.id.btnConnect)
         tvLog = findViewById(R.id.tvLogOutput)
         val fabAdd = findViewById<TextView>(R.id.fabAdd)
 
@@ -61,9 +94,7 @@ class MainActivity : AppCompatActivity() {
             tabLog.setBackgroundResource(R.drawable.bg_tab_active)
         }
 
-        btnMenu.setOnClickListener {
-            drawerLayout.openDrawer(GravityCompat.START)
-        }
+        btnMenu.setOnClickListener { drawerLayout.openDrawer(GravityCompat.START) }
 
         navView.setNavigationItemSelectedListener { item ->
             drawerLayout.closeDrawer(GravityCompat.START)
@@ -80,30 +111,70 @@ class MainActivity : AppCompatActivity() {
         tabLog.setOnClickListener { showLogTab() }
 
         btnConnect.setOnClickListener {
-            connected = !connected
-            if (connected) {
-                val acc = etAccount.text.toString().ifBlank { "default" }
-                val modes = mutableListOf<String>()
-                if (cbPayload.isChecked) modes.add("Payload")
-                if (cbSsl.isChecked) modes.add("SSL")
-                if (cbEnhanced.isChecked) modes.add("Enhanced")
-                if (cbSlowDns.isChecked) modes.add("SlowDns")
-                if (cbDns.isChecked) modes.add("DNS")
-                if (cbV2ray.isChecked) modes.add("V2ray")
-                val modeText = if (modes.isEmpty()) "SSH Direct" else modes.joinToString(" + ")
+            if (!connected) {
+                val raw = etAccount.text.toString().trim()
+                val parsed = parseAccount(raw)
+                if (parsed == null) {
+                    Toast.makeText(this, "Format harus ip:port@user:pass", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                pendingHost = parsed.first
+                pendingPort = parsed.second
+                pendingUser = parsed.third
+                pendingPass = parsed.fourth
 
-                btnConnect.text = "■  DISCONNECT"
-                tvLog.append("\n[INFO] Connecting: $acc ($modeText)")
                 showLogTab()
+                val vpnIntent = VpnService.prepare(this)
+                if (vpnIntent != null) {
+                    vpnPermissionLauncher.launch(vpnIntent)
+                } else {
+                    startVpnService()
+                }
             } else {
-                btnConnect.text = "⚡  CONNECT"
-                tvLog.append("\n[INFO] Disconnected.")
+                val stopIntent = Intent(this, SanggarVpnService::class.java).apply {
+                    action = SanggarVpnService.ACTION_DISCONNECT
+                }
+                startService(stopIntent)
             }
         }
 
         fabAdd.setOnClickListener {
             Toast.makeText(this, "Import/Buat config .sgr (segera)", Toast.LENGTH_SHORT).show()
         }
+
+        val filter = IntentFilter(SanggarVpnService.ACTION_LOG)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(logReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        } else {
+            registerReceiver(logReceiver, filter)
+        }
+    }
+
+    private fun startVpnService() {
+        val intent = Intent(this, SanggarVpnService::class.java).apply {
+            action = SanggarVpnService.ACTION_CONNECT
+            putExtra("host", pendingHost)
+            putExtra("port", pendingPort)
+            putExtra("user", pendingUser)
+            putExtra("pass", pendingPass)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
+    private data class Quad<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
+
+    private fun parseAccount(raw: String): Quad<String, Int, String, String>? {
+        val parts = raw.split("@")
+        if (parts.size != 2) return null
+        val hostPort = parts[0].split(":")
+        val userPass = parts[1].split(":")
+        if (hostPort.size != 2 || userPass.size != 2) return null
+        val port = hostPort[1].toIntOrNull() ?: return null
+        return Quad(hostPort[0], port, userPass[0], userPass[1])
     }
 
     private fun showInputDialog(title: String, prefKey: String, hint: String, multiline: Boolean) {
@@ -133,7 +204,7 @@ class MainActivity : AppCompatActivity() {
                 Intent(Settings.ACTION_SETTINGS)
             }
             startActivity(intent)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             Toast.makeText(this, "Tidak dapat membuka pengaturan baterai", Toast.LENGTH_SHORT).show()
         }
     }
@@ -160,5 +231,10 @@ class MainActivity : AppCompatActivity() {
             }
             .setNegativeButton("Tutup", null)
             .show()
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(logReceiver) } catch (_: Exception) {}
+        super.onDestroy()
     }
 }
