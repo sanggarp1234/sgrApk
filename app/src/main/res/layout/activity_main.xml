@@ -155,7 +155,6 @@
                                 android:paddingStart="8dp"
                                 android:text="Pakai Payload"
                                 android:textColor="#FFFFFF"         app:buttonTint="@null"
-        android:button="@drawable/selector_checkbox_neon"
 />
 
                             <CheckBox
@@ -167,7 +166,6 @@
                                 android:paddingStart="8dp"
                                 android:text="Ditingkatkan"
                                 android:textColor="#FFFFFF"         app:buttonTint="@null"
-        android:button="@drawable/selector_checkbox_neon"
 />
 
                             <CheckBox
@@ -179,7 +177,6 @@
                                 android:paddingStart="8dp"
                                 android:text="Aktifkan DNS"
                                 android:textColor="#FFFFFF"         app:buttonTint="@null"
-        android:button="@drawable/selector_checkbox_neon"
 />
                         </LinearLayout>
 
@@ -197,7 +194,6 @@
                                 android:paddingStart="8dp"
                                 android:text="SSL"
                                 android:textColor="#FFFFFF"         app:buttonTint="@null"
-        android:button="@drawable/selector_checkbox_neon"
 />
 
                             <CheckBox
@@ -209,7 +205,6 @@
                                 android:paddingStart="8dp"
                                 android:text="SlowDns"
                                 android:textColor="#FFFFFF"         app:buttonTint="@null"
-        android:button="@drawable/selector_checkbox_neon"
 />
 
                             <CheckBox
@@ -221,7 +216,6 @@
                                 android:paddingStart="8dp"
                                 android:text="V2ray"
                                 android:textColor="#FFFFFF"         app:buttonTint="@null"
-        android:button="@drawable/selector_checkbox_neon"
 />
                         </LinearLayout>
                     </LinearLayout>
