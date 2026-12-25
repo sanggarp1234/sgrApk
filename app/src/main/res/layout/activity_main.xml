@@ -157,7 +157,7 @@
                                 android:textColor="#FFFFFF" />
 
                             <CheckBox
-                                android:id="@+id/cbDitingkatkan"
+                                android:id="@+id/cbEnhanced"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
