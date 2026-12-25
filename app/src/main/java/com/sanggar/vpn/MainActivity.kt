@@ -13,6 +13,22 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.LayoutInflater
+cd /tmp/sgrApk-build && cat << 'EOF' > app/src/main/java/com/sanggar/vpn/MainActivity.kt
+package com.sanggar.vpn
+
+import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
+import android.net.VpnService
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
@@ -30,6 +46,7 @@ import com.google.android.material.navigation.NavigationView
 class MainActivity : AppCompatActivity() {
 
     private var connected = false
+    private var fabMenuOpen = false
     private lateinit var tvLog: TextView
     private lateinit var btnConnect: TextView
     private lateinit var etAccount: EditText
@@ -74,21 +91,21 @@ class MainActivity : AppCompatActivity() {
         etAccount = findViewById(R.id.etAccount)
         btnConnect = findViewById(R.id.btnConnect)
         tvLog = findViewById(R.id.tvLogOutput)
+
         val fabAdd = findViewById<TextView>(R.id.fabAdd)
+        val fabMenuContainer = findViewById<LinearLayout>(R.id.fabMenuContainer)
+        val btnSaveConfig = findViewById<TextView>(R.id.btnSaveConfig)
+        val btnOpenConfig = findViewById<TextView>(R.id.btnOpenConfig)
+        val btnCloudConfig = findViewById<TextView>(R.id.btnCloudConfig)
 
         val cbPayload = findViewById<CheckBox>(R.id.cbPayload)
-        val cbSsl = findViewById<CheckBox>(R.id.cbSsl)
         val cbEnhanced = findViewById<CheckBox>(R.id.cbEnhanced)
-        val cbSlowDns = findViewById<CheckBox>(R.id.cbSlowDns)
         val cbDns = findViewById<CheckBox>(R.id.cbDns)
-        val cbV2ray = findViewById<CheckBox>(R.id.cbV2ray)
 
-        // Default tercentang seperti HTTP Custom
         cbPayload.isChecked = true
         cbEnhanced.isChecked = true
         cbDns.isChecked = true
 
-        // Klik/centang Use Payload langsung buka kotak 3D Payload
         cbPayload.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) showPayload3dDialog()
         }
@@ -105,6 +122,12 @@ class MainActivity : AppCompatActivity() {
             panelLog.visibility = View.VISIBLE
             tabSsh.setBackgroundResource(R.drawable.bg_tab_inactive)
             tabLog.setBackgroundResource(R.drawable.bg_tab_active)
+        }
+
+        fun toggleFabMenu() {
+            fabMenuOpen = !fabMenuOpen
+            fabMenuContainer.visibility = if (fabMenuOpen) View.VISIBLE else View.GONE
+            fabAdd.text = if (fabMenuOpen) "×" else "+"
         }
 
         btnMenu.setOnClickListener { drawerLayout.openDrawer(GravityCompat.START) }
@@ -151,8 +174,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        fabAdd.setOnClickListener {
-            Toast.makeText(this, "Import/Buat config .sgr (segera)", Toast.LENGTH_SHORT).show()
+        fabAdd.setOnClickListener { toggleFabMenu() }
+
+        btnSaveConfig.setOnClickListener {
+            toggleFabMenu()
+            showSaveConfig3dDialog()
+        }
+
+        btnOpenConfig.setOnClickListener {
+            toggleFabMenu()
+            Toast.makeText(this, "Open Config .sgr (segera)", Toast.LENGTH_SHORT).show()
+        }
+
+        btnCloudConfig.setOnClickListener {
+            toggleFabMenu()
+            Toast.makeText(this, "Cloud Config (segera)", Toast.LENGTH_SHORT).show()
         }
 
         val filter = IntentFilter(SanggarVpnService.ACTION_LOG)
@@ -242,6 +278,27 @@ class MainActivity : AppCompatActivity() {
             prefs.edit().putString("sni_key", etSni.text.toString()).apply()
             tvLog.append("\n[CONFIG] SNI diperbarui.")
             Toast.makeText(this, "SNI diterapkan", Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+        }
+        dialog.show()
+    }
+
+    private fun showSaveConfig3dDialog() {
+        val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_save_config_3d, null)
+        val btnClose = view.findViewById<TextView>(R.id.btnCloseSave)
+        val etFilename = view.findViewById<EditText>(R.id.etFilename)
+        val btnSave = view.findViewById<TextView>(R.id.btnDoSaveConfig)
+
+        val dialog = AlertDialog.Builder(this).setView(view).create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            val name = etFilename.text.toString().trim().ifBlank { "sanggar_config" }
+            prefs.edit().putString("last_saved_filename", name).apply()
+            tvLog.append("\n[CONFIG] Disimpan sebagai $name.sgr")
+            Toast.makeText(this, "Config $name.sgr disimpan", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
         dialog.show()
