@@ -9,6 +9,8 @@
 
     <application
         android:label="SanggarVPN"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true"
         android:theme="@style/Theme.SanggarVpn">
         <activity
