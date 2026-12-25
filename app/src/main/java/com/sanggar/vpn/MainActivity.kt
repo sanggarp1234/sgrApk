@@ -11,6 +11,7 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.Settings
 import android.view.GestureDetector
 import android.view.LayoutInflater
@@ -59,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         if (result.resultCode == Activity.RESULT_OK) {
             startVpnService()
         } else {
-            tvLog.append("\n[WARN] Izin VPN ditolak.")
+            tvLog.append("\n[PERINGATAN] Izin VPN ditolak.")
         }
     }
 
@@ -69,7 +70,7 @@ class MainActivity : AppCompatActivity() {
             val state = intent.getBooleanExtra(SanggarVpnService.EXTRA_STATE, false)
             tvLog.append("\n$msg")
             connected = state
-            btnConnect.text = if (connected) "■  DISCONNECT" else "⚡  CONNECT"
+            btnConnect.text = if (connected) "■  PUTUSKAN" else "⚡  HUBUNGKAN"
         }
     }
 
@@ -77,6 +78,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        requestStoragePermissionIfNeeded()
         ensureSampleConfigFile()
 
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
@@ -84,6 +86,7 @@ class MainActivity : AppCompatActivity() {
         val btnMenu = findViewById<TextView>(R.id.btnMenu)
         val btnMore = findViewById<TextView>(R.id.btnMore)
         val btnV2ray = findViewById<ImageView>(R.id.btnSettings)
+
         btnV2ray.setOnClickListener {
             startActivity(Intent(this, V2raySettingsActivity::class.java))
         }
@@ -133,7 +136,6 @@ class MainActivity : AppCompatActivity() {
             tabLog.setBackgroundResource(R.drawable.bg_tab_active)
         }
 
-        // Swipe kiri/kanan antara SSH dan LOG
         val gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(
                 e1: MotionEvent?,
@@ -169,7 +171,7 @@ class MainActivity : AppCompatActivity() {
                 onClearConfig = {
                     etAccount.setText("")
                     getSharedPreferences("sanggar_prefs", MODE_PRIVATE).edit().clear().apply()
-                    tvLog.append("\n[CONFIG] Semua pengaturan direset.")
+                    tvLog.append("\n[KONFIG] Semua pengaturan direset.")
                 },
                 onAppendLog = { msg -> tvLog.append("\n$msg") }
             )
@@ -221,17 +223,17 @@ class MainActivity : AppCompatActivity() {
 
         btnSaveConfig.setOnClickListener {
             toggleFabMenu()
-            showSaveConfig3dDialog()
+            if (checkAndAskStorage()) showSaveConfig3dDialog()
         }
 
         btnOpenConfig.setOnClickListener {
             toggleFabMenu()
-            showOpenConfig3dDialog()
+            if (checkAndAskStorage()) showOpenConfig3dDialog()
         }
 
         btnCloudConfig.setOnClickListener {
             toggleFabMenu()
-            Toast.makeText(this, "Cloud Config (segera)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Konfig Cloud (segera hadir)", Toast.LENGTH_SHORT).show()
         }
 
         val filter = IntentFilter(SanggarVpnService.ACTION_LOG)
@@ -242,46 +244,78 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun checkAndAskStorage(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                Toast.makeText(this, "Aktifkan izin Akses Semua File untuk folder ConfigSanggar", Toast.LENGTH_LONG).show()
+                try {
+                    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+                    intent.data = Uri.parse("package:$packageName")
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                }
+                return false
+            }
+        }
+        return true
+    }
+
+    private fun requestStoragePermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                tvLogOrIgnore("[INFO] Izinkan akses file agar ConfigSanggar muncul di penyimpanan telepon.")
+            }
+        }
+    }
+
+    private fun tvLogOrIgnore(msg: String) {
+        if (::tvLog.isInitialized) tvLog.append("\n$msg")
+    }
+
     private fun getConfigDir(): File {
-        val base = getExternalFilesDir(null) ?: filesDir
-        val dir = File(base, "ConfigSanggar")
+        val dir = File(Environment.getExternalStorageDirectory(), "ConfigSanggar")
         if (!dir.exists()) dir.mkdirs()
         return dir
     }
 
     private fun ensureSampleConfigFile() {
-        val sample = File(getConfigDir(), "Tester.sg")
-        if (!sample.exists()) {
-            val json = JSONObject().apply {
-                put("account", "127.0.0.1:22@user:pass")
-                put("payload", "GET / HTTP/1.1[crlf]Host: [host_port][crlf][crlf]")
-                put("proxy", "")
-                put("sni", "cdn.example.com")
-                put("use_payload", true)
-                put("enhanced", true)
-                put("dns", true)
-                put("ssl", false)
-                put("slowdns", false)
-                put("v2ray", false)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !Environment.isExternalStorageManager()) return
+            val sample = File(getConfigDir(), "Tester.sg")
+            if (!sample.exists()) {
+                val json = JSONObject().apply {
+                    put("account", "127.0.0.1:22@user:pass")
+                    put("payload", "GET / HTTP/1.1[crlf]Host: [host_port][crlf][crlf]")
+                    put("proxy", "")
+                    put("sni", "cdn.example.com")
+                    put("use_payload", true)
+                    put("enhanced", true)
+                    put("dns", true)
+                    put("ssl", false)
+                    put("slowdns", false)
+                    put("v2ray", false)
+                }
+                sample.writeText(json.toString(2))
             }
-            sample.writeText(json.toString(2))
-        }
+        } catch (_: Exception) {}
     }
 
     private fun showOpenConfig3dDialog() {
+        ensureSampleConfigFile()
         val dir = getConfigDir()
         val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".sg") }
             ?.sortedBy { it.name }
             ?: emptyList()
 
         if (files.isEmpty()) {
-            Toast.makeText(this, "Folder ConfigSanggar kosong", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Folder ConfigSanggar di penyimpanan telepon masih kosong", Toast.LENGTH_SHORT).show()
             return
         }
 
         val names = files.map { it.name }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("ConfigSanggar")
+            .setTitle("Buka dari ConfigSanggar")
             .setItems(names) { _, which ->
                 loadConfigFile(files[which])
             }
@@ -307,7 +341,7 @@ class MainActivity : AppCompatActivity() {
             cbSlowDns.isChecked = json.optBoolean("slowdns", false)
             cbV2ray.isChecked = json.optBoolean("v2ray", false)
 
-            tvLog.append("\n[OPEN] ConfigSanggar/${file.name} berhasil dimuat.")
+            tvLog.append("\n[BUKA] /ConfigSanggar/${file.name} berhasil dimuat.")
             Toast.makeText(this, "Dimuat: ${file.name}", Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             Toast.makeText(this, "Gagal membaca ${file.name}: ${e.message}", Toast.LENGTH_SHORT).show()
@@ -363,7 +397,7 @@ class MainActivity : AppCompatActivity() {
                 .putString("payload_key", etPayload.text.toString())
                 .putString("proxy_key", etProxy.text.toString())
                 .apply()
-            tvLog.append("\n[CONFIG] Payload & Remote Proxy diperbarui.")
+            tvLog.append("\n[KONFIG] Payload & Proksi diperbarui.")
             Toast.makeText(this, "Payload diterapkan", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
@@ -391,7 +425,7 @@ class MainActivity : AppCompatActivity() {
         btnClose.setOnClickListener { dialog.dismiss() }
         btnApply.setOnClickListener {
             prefs.edit().putString("sni_key", etSni.text.toString()).apply()
-            tvLog.append("\n[CONFIG] SNI diperbarui.")
+            tvLog.append("\n[KONFIG] SNI diperbarui.")
             Toast.makeText(this, "SNI diterapkan", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
@@ -410,26 +444,30 @@ class MainActivity : AppCompatActivity() {
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
-            val rawName = etFilename.text.toString().trim().ifBlank { "Tester" }
-            val fileName = if (rawName.endsWith(".sg")) rawName else "$rawName.sg"
-            val outFile = File(getConfigDir(), fileName)
+            try {
+                val rawName = etFilename.text.toString().trim().ifBlank { "Tester" }
+                val fileName = if (rawName.endsWith(".sg")) rawName else "$rawName.sg"
+                val outFile = File(getConfigDir(), fileName)
 
-            val json = JSONObject().apply {
-                put("account", etAccount.text.toString().trim())
-                put("payload", prefs.getString("payload_key", ""))
-                put("proxy", prefs.getString("proxy_key", ""))
-                put("sni", prefs.getString("sni_key", ""))
-                put("use_payload", cbPayload.isChecked)
-                put("enhanced", cbEnhanced.isChecked)
-                put("dns", cbDns.isChecked)
-                put("ssl", cbSsl.isChecked)
-                put("slowdns", cbSlowDns.isChecked)
-                put("v2ray", cbV2ray.isChecked)
+                val json = JSONObject().apply {
+                    put("account", etAccount.text.toString().trim())
+                    put("payload", prefs.getString("payload_key", ""))
+                    put("proxy", prefs.getString("proxy_key", ""))
+                    put("sni", prefs.getString("sni_key", ""))
+                    put("use_payload", cbPayload.isChecked)
+                    put("enhanced", cbEnhanced.isChecked)
+                    put("dns", cbDns.isChecked)
+                    put("ssl", cbSsl.isChecked)
+                    put("slowdns", cbSlowDns.isChecked)
+                    put("v2ray", cbV2ray.isChecked)
+                }
+                outFile.writeText(json.toString(2))
+                tvLog.append("\n[SIMPAN] Tersimpan di /ConfigSanggar/$fileName")
+                Toast.makeText(this, "Tersimpan di Penyimpanan Telepon/ConfigSanggar/$fileName", Toast.LENGTH_LONG).show()
+                dialog.dismiss()
+            } catch (e: Exception) {
+                Toast.makeText(this, "Gagal menyimpan: ${e.message}", Toast.LENGTH_SHORT).show()
             }
-            outFile.writeText(json.toString(2))
-            tvLog.append("\n[SAVE] Tersimpan di ConfigSanggar/$fileName")
-            Toast.makeText(this, "Tersimpan: ConfigSanggar/$fileName", Toast.LENGTH_SHORT).show()
-            dialog.dismiss()
         }
         dialog.show()
     }
@@ -451,7 +489,7 @@ class MainActivity : AppCompatActivity() {
         val links = arrayOf(
             "Website (config.sanggarz.web.id)",
             "Saluran Telegram",
-            "Group Telegram",
+            "Grup Telegram",
             "Saluran WhatsApp",
             "Kontak Kami (WhatsApp)"
         )
@@ -463,7 +501,7 @@ class MainActivity : AppCompatActivity() {
             "https://wa.me/+6283100661823"
         )
         AlertDialog.Builder(this)
-            .setTitle("SanggarVPN\nCONFIG SANGGAR INDONESIA • Official group")
+            .setTitle("SanggarVPN\nCONFIG SANGGAR INDONESIA • Grup Resmi")
             .setItems(links) { _, which ->
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(urls[which])))
             }

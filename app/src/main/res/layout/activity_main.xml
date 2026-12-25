@@ -51,7 +51,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="VPN • Fast • Stable • Secure"
+                        android:text="VPN • Cepat • Stabil • Aman"
                         android:textColor="#B9F6CA"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -153,17 +153,17 @@
                                 android:layout_height="wrap_content"
                                 android:button="@drawable/selector_checkbox_neon"
                                 android:paddingStart="8dp"
-                                android:text="Use Payload"
+                                android:text="Pakai Payload"
                                 android:textColor="#FFFFFF" />
 
                             <CheckBox
-                                android:id="@+id/cbEnhanced"
+                                android:id="@+id/cbDitingkatkan"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
                                 android:button="@drawable/selector_checkbox_neon"
                                 android:paddingStart="8dp"
-                                android:text="Enhanced"
+                                android:text="Ditingkatkan"
                                 android:textColor="#FFFFFF" />
 
                             <CheckBox
@@ -173,7 +173,7 @@
                                 android:layout_marginTop="8dp"
                                 android:button="@drawable/selector_checkbox_neon"
                                 android:paddingStart="8dp"
-                                android:text="Enable DNS"
+                                android:text="Aktifkan DNS"
                                 android:textColor="#FFFFFF" />
                         </LinearLayout>
 
@@ -220,7 +220,7 @@
                         android:layout_height="52dp"
                         android:background="@drawable/bg_btn_connect"
                         android:gravity="center"
-                        android:text="⚡  CONNECT"
+                        android:text="⚡  HUBUNGKAN"
                         android:textColor="#021409"
                         android:textSize="18sp"
                         android:textStyle="bold|italic" />
@@ -239,7 +239,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:fontFamily="monospace"
-                        android:text="[READY] SanggarVPN siap."
+                        android:text="[SIAP] SanggarVPN siap digunakan."
                         android:textColor="#B9F6CA"
                         android:textSize="12sp" />
                 </ScrollView>
@@ -267,7 +267,7 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="10dp"
-                android:text="💾  Save Config"
+                android:text="💾  Simpan Konfig"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -282,7 +282,7 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="10dp"
-                android:text="📂  Open Config"
+                android:text="📂  Buka Konfig"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />
@@ -296,7 +296,7 @@
                 android:paddingTop="10dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="10dp"
-                android:text="☁  Cloud Config"
+                android:text="☁  Konfig Cloud"
                 android:textColor="#FFFFFF"
                 android:textSize="13sp"
                 android:textStyle="bold" />

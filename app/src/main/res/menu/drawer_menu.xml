@@ -5,11 +5,11 @@
         android:title="Payload" />
     <item
         android:id="@+id/nav_sni"
-        android:title="SNI" />
+        android:title="SNI / Bug Host" />
     <item
         android:id="@+id/nav_battery"
         android:title="Penghemat Baterai" />
     <item
         android:id="@+id/nav_about"
-        android:title="About" />
+        android:title="Tentang" />
 </menu>

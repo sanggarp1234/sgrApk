@@ -6,7 +6,6 @@
     android:orientation="vertical"
     android:padding="18dp">
 
-    <!-- Header Judul + Tombol X -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -41,7 +40,6 @@
         android:layout_marginBottom="14dp"
         android:background="#1B5E20" />
 
-    <!-- Input Payload -->
     <EditText
         android:id="@+id/etPayloadInput"
         android:layout_width="match_parent"
@@ -56,14 +54,13 @@
         android:textColorHint="#80CBC4"
         android:textSize="13sp" />
 
-    <!-- Input Remote Proxy -->
     <EditText
         android:id="@+id/etRemoteProxy"
         android:layout_width="match_parent"
         android:layout_height="48dp"
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_input_neon"
-        android:hint="Remote Proxy (ip:port@user:pass)"
+        android:hint="Proksi Jarak Jauh (ip:port@user:pass)"
         android:inputType="text"
         android:paddingStart="12dp"
         android:paddingEnd="12dp"
@@ -71,14 +68,13 @@
         android:textColorHint="#80CBC4"
         android:textSize="13sp" />
 
-    <!-- Tombol Apply -->
     <TextView
         android:id="@+id/btnApplyDialog"
         android:layout_width="match_parent"
         android:layout_height="46dp"
         android:background="@drawable/bg_btn_connect"
         android:gravity="center"
-        android:text="Apply"
+        android:text="Terapkan"
         android:textColor="#021409"
         android:textSize="16sp"
         android:textStyle="bold" />
