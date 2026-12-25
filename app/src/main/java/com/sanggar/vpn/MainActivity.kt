@@ -173,7 +173,14 @@ class MainActivity : AppCompatActivity() {
         cbPayload.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbPayload, c) }
         cbEnhanced.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbEnhanced, c) }
         cbSsl.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbSsl, c) }
-        cbSlowDns.setOnCheckedChangeListener { _, c -> disableV2rayListener(cbSlowDns, c) }
+        cbSlowDns.setOnCheckedChangeListener { buttonView, isChecked ->
+            if (isChecked && !isUpdatingChecks) {
+                isUpdatingChecks = true
+                buttonView.isChecked = false
+                isUpdatingChecks = false
+                Toast.makeText(this, "Mohon maaf cuy fitur slowds belum tersedia...", Toast.LENGTH_SHORT).show()
+            }
+        }
 
         fun showSshTab() {
             panelSsh.visibility = View.VISIBLE

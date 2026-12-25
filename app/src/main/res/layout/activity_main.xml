@@ -338,9 +338,9 @@
             android:layout_margin="20dp"
             android:background="@drawable/bg_fab_neon"
             android:gravity="center"
-            android:text="+"
+            android:text="🚀"
             android:textColor="#021409"
-            android:textSize="28sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
     </FrameLayout>
 
