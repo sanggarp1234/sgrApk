@@ -12,10 +12,13 @@ import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.GestureDetector
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -26,6 +29,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.GravityCompat
 import androidx.drawerlayout.widget.DrawerLayout
 import com.google.android.material.navigation.NavigationView
+import org.json.JSONObject
+import java.io.File
+import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
 
@@ -34,6 +40,12 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvLog: TextView
     private lateinit var btnConnect: TextView
     private lateinit var etAccount: EditText
+    private lateinit var cbPayload: CheckBox
+    private lateinit var cbEnhanced: CheckBox
+    private lateinit var cbDns: CheckBox
+    private lateinit var cbSsl: CheckBox
+    private lateinit var cbSlowDns: CheckBox
+    private lateinit var cbV2ray: CheckBox
 
     private var pendingHost = ""
     private var pendingPort = 22
@@ -64,6 +76,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        ensureSampleConfigFile()
+
         val drawerLayout = findViewById<DrawerLayout>(R.id.drawerLayout)
         val navView = findViewById<NavigationView>(R.id.navView)
         val btnMenu = findViewById<TextView>(R.id.btnMenu)
@@ -73,6 +87,8 @@ class MainActivity : AppCompatActivity() {
         val tabLog = findViewById<TextView>(R.id.tabLog)
         val panelSsh = findViewById<LinearLayout>(R.id.panelSsh)
         val panelLog = findViewById<ScrollView>(R.id.panelLog)
+        val swipeContainer = findViewById<FrameLayout>(R.id.swipeContainer)
+
         etAccount = findViewById(R.id.etAccount)
         btnConnect = findViewById(R.id.btnConnect)
         tvLog = findViewById(R.id.tvLogOutput)
@@ -83,9 +99,12 @@ class MainActivity : AppCompatActivity() {
         val btnOpenConfig = findViewById<TextView>(R.id.btnOpenConfig)
         val btnCloudConfig = findViewById<TextView>(R.id.btnCloudConfig)
 
-        val cbPayload = findViewById<CheckBox>(R.id.cbPayload)
-        val cbEnhanced = findViewById<CheckBox>(R.id.cbEnhanced)
-        val cbDns = findViewById<CheckBox>(R.id.cbDns)
+        cbPayload = findViewById(R.id.cbPayload)
+        cbEnhanced = findViewById(R.id.cbEnhanced)
+        cbDns = findViewById(R.id.cbDns)
+        cbSsl = findViewById(R.id.cbSsl)
+        cbSlowDns = findViewById(R.id.cbSlowDns)
+        cbV2ray = findViewById(R.id.cbV2ray)
 
         cbPayload.isChecked = true
         cbEnhanced.isChecked = true
@@ -108,6 +127,28 @@ class MainActivity : AppCompatActivity() {
             tabSsh.setBackgroundResource(R.drawable.bg_tab_inactive)
             tabLog.setBackgroundResource(R.drawable.bg_tab_active)
         }
+
+        // Swipe kiri/kanan antara SSH dan LOG
+        val gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                if (e1 == null) return false
+                val diffX = e2.x - e1.x
+                val diffY = e2.y - e1.y
+                if (abs(diffX) > abs(diffY) && abs(diffX) > 100 && abs(velocityX) > 100) {
+                    if (diffX < 0) showLogTab() else showSshTab()
+                    return true
+                }
+                return false
+            }
+        })
+        swipeContainer.setOnTouchListener { _, event -> gestureDetector.onTouchEvent(event) }
+        panelSsh.setOnTouchListener { _, event -> gestureDetector.onTouchEvent(event) }
+        panelLog.setOnTouchListener { _, event -> gestureDetector.onTouchEvent(event); false }
 
         fun toggleFabMenu() {
             fabMenuOpen = !fabMenuOpen
@@ -180,7 +221,7 @@ class MainActivity : AppCompatActivity() {
 
         btnOpenConfig.setOnClickListener {
             toggleFabMenu()
-            Toast.makeText(this, "Open Config .sgr (segera)", Toast.LENGTH_SHORT).show()
+            showOpenConfig3dDialog()
         }
 
         btnCloudConfig.setOnClickListener {
@@ -193,6 +234,78 @@ class MainActivity : AppCompatActivity() {
             registerReceiver(logReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(logReceiver, filter)
+        }
+    }
+
+    private fun getConfigDir(): File {
+        val base = getExternalFilesDir(null) ?: filesDir
+        val dir = File(base, "ConfigSanggar")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun ensureSampleConfigFile() {
+        val sample = File(getConfigDir(), "Tester.sg")
+        if (!sample.exists()) {
+            val json = JSONObject().apply {
+                put("account", "127.0.0.1:22@user:pass")
+                put("payload", "GET / HTTP/1.1[crlf]Host: [host_port][crlf][crlf]")
+                put("proxy", "")
+                put("sni", "cdn.example.com")
+                put("use_payload", true)
+                put("enhanced", true)
+                put("dns", true)
+                put("ssl", false)
+                put("slowdns", false)
+                put("v2ray", false)
+            }
+            sample.writeText(json.toString(2))
+        }
+    }
+
+    private fun showOpenConfig3dDialog() {
+        val dir = getConfigDir()
+        val files = dir.listFiles { f -> f.isFile && f.name.endsWith(".sg") }
+            ?.sortedBy { it.name }
+            ?: emptyList()
+
+        if (files.isEmpty()) {
+            Toast.makeText(this, "Folder ConfigSanggar kosong", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val names = files.map { it.name }.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle("ConfigSanggar")
+            .setItems(names) { _, which ->
+                loadConfigFile(files[which])
+            }
+            .setNegativeButton("Tutup", null)
+            .show()
+    }
+
+    private fun loadConfigFile(file: File) {
+        try {
+            val json = JSONObject(file.readText())
+            val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
+            etAccount.setText(json.optString("account", ""))
+            prefs.edit()
+                .putString("payload_key", json.optString("payload", ""))
+                .putString("proxy_key", json.optString("proxy", ""))
+                .putString("sni_key", json.optString("sni", ""))
+                .apply()
+
+            cbPayload.isChecked = json.optBoolean("use_payload", true)
+            cbEnhanced.isChecked = json.optBoolean("enhanced", true)
+            cbDns.isChecked = json.optBoolean("dns", true)
+            cbSsl.isChecked = json.optBoolean("ssl", false)
+            cbSlowDns.isChecked = json.optBoolean("slowdns", false)
+            cbV2ray.isChecked = json.optBoolean("v2ray", false)
+
+            tvLog.append("\n[OPEN] ConfigSanggar/${file.name} berhasil dimuat.")
+            Toast.makeText(this, "Dimuat: ${file.name}", Toast.LENGTH_SHORT).show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "Gagal membaca ${file.name}: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -292,10 +405,25 @@ class MainActivity : AppCompatActivity() {
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnSave.setOnClickListener {
-            val name = etFilename.text.toString().trim().ifBlank { "sanggar_config" }
-            prefs.edit().putString("last_saved_filename", name).apply()
-            tvLog.append("\n[CONFIG] Disimpan sebagai $name.sgr")
-            Toast.makeText(this, "Config $name.sgr disimpan", Toast.LENGTH_SHORT).show()
+            val rawName = etFilename.text.toString().trim().ifBlank { "Tester" }
+            val fileName = if (rawName.endsWith(".sg")) rawName else "$rawName.sg"
+            val outFile = File(getConfigDir(), fileName)
+
+            val json = JSONObject().apply {
+                put("account", etAccount.text.toString().trim())
+                put("payload", prefs.getString("payload_key", ""))
+                put("proxy", prefs.getString("proxy_key", ""))
+                put("sni", prefs.getString("sni_key", ""))
+                put("use_payload", cbPayload.isChecked)
+                put("enhanced", cbEnhanced.isChecked)
+                put("dns", cbDns.isChecked)
+                put("ssl", cbSsl.isChecked)
+                put("slowdns", cbSlowDns.isChecked)
+                put("v2ray", cbV2ray.isChecked)
+            }
+            outFile.writeText(json.toString(2))
+            tvLog.append("\n[SAVE] Tersimpan di ConfigSanggar/$fileName")
+            Toast.makeText(this, "Tersimpan: ConfigSanggar/$fileName", Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
         dialog.show()
