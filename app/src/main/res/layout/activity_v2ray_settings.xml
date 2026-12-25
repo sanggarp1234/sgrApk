@@ -55,7 +55,7 @@
             android:textSize="18sp" />
     </LinearLayout>
 
-    <!-- Mode 1: Form Vmess Settings -->
+    <!-- Mode 1: Form Vmess & WS Settings -->
     <ScrollView
         android:id="@+id/panelV2rayForm"
         android:layout_width="match_parent"
@@ -80,7 +80,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="1.5dp"
                 android:layout_marginTop="4dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="12dp"
                 android:background="#1B5E20" />
 
             <TextView
@@ -94,8 +94,8 @@
                 android:id="@+id/etV2rayAddress"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
                 android:background="@drawable/bg_input_neon"
                 android:hint="IP or domain address"
                 android:inputType="text"
@@ -116,8 +116,8 @@
                 android:id="@+id/etV2rayPort"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
                 android:background="@drawable/bg_input_neon"
                 android:hint="Server port number"
                 android:inputType="number"
@@ -138,8 +138,8 @@
                 android:id="@+id/etV2rayId"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="6dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
                 android:background="@drawable/bg_input_neon"
                 android:hint="Vmess user"
                 android:inputType="text"
@@ -153,7 +153,7 @@
                 android:id="@+id/swV2rayMux"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="18dp"
+                android:layout_marginBottom="16dp"
                 android:text="Mux  "
                 android:textColor="#FFFFFF"
                 android:textSize="14sp" />
@@ -161,7 +161,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TCP Settings:"
+                android:text="WS Settings:"
                 android:textColor="#00E676"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -170,16 +170,98 @@
                 android:layout_width="match_parent"
                 android:layout_height="1.5dp"
                 android:layout_marginTop="4dp"
-                android:layout_marginBottom="14dp"
+                android:layout_marginBottom="12dp"
                 android:background="#1B5E20" />
 
-            <androidx.appcompat.widget.SwitchCompat
-                android:id="@+id/swV2rayTls"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swV2rayTls"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="20dp"
+                    android:text="TLS  "
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swV2rayInsecure"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Insecure  "
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="20dp"
-                android:text="TLS  "
+                android:text="Host:"
+                android:textColor="#C8E6C9"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/etV2rayHost"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_input_neon"
+                android:hint="Host header request"
+                android:inputType="text"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
                 android:textColor="#FFFFFF"
+                android:textColorHint="#80CBC4"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Path:"
+                android:textColor="#C8E6C9"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/etV2rayPath"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="12dp"
+                android:background="@drawable/bg_input_neon"
+                android:hint="Path network type"
+                android:inputType="text"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80CBC4"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SNI:"
+                android:textColor="#C8E6C9"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/etV2raySni"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="20dp"
+                android:background="@drawable/bg_input_neon"
+                android:hint="Server name"
+                android:inputType="text"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#80CBC4"
                 android:textSize="14sp" />
         </LinearLayout>
     </ScrollView>
@@ -193,12 +275,12 @@
         android:background="#050A07"
         android:fontFamily="monospace"
         android:gravity="top|start"
-        android:hint="{ &quot;v&quot;: &quot;2&quot;, ... }"
+        android:hint="{ &quot;inbounds&quot;: [], ... }"
         android:inputType="textMultiLine|textNoSuggestions"
         android:padding="14dp"
         android:textColor="#B9F6CA"
         android:textColorHint="#546E7A"
-        android:textSize="13sp"
+        android:textSize="12sp"
         android:visibility="gone" />
 
     <!-- Tombol Simpan Bawah -->
