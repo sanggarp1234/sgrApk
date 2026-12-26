@@ -533,14 +533,13 @@ class SanggarVpnService : VpnService() {
                 """
                 tunnel:
                   mtu: 1500
-                  ipv4: 10.0.0.2
+                  ipv4-address: 10.0.0.2
                 socks5:
                   address: 127.0.0.1
                   port: $hevForwardPort
-                  udp: 'tcp'
                 """.trimIndent()
             )
-            sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$hevForwardPort, UDP-over-TCP)", true)
+            sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$hevForwardPort)", true)
             Thread {
                 try {
                     var ready = false
@@ -582,7 +581,7 @@ class SanggarVpnService : VpnService() {
                         statsRunning.set(false)
                         statsThread.interrupt()
                     }
-                    sendLog("[TUN] HevTun JNI return code=$code (tunnel berhenti!)", true)
+                    sendLog("[TUN] HevTun JNI return code=$code (loop native selesai; cek logcat/JNI jika reset)", true)
                 } catch (e: Throwable) {
                     sendLog("[TUN] HevTun JNI ERROR: ${e.message}", true)
                 }
