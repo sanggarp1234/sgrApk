@@ -348,6 +348,7 @@ class SanggarVpnService : VpnService() {
 
     private fun stopTunnel() {
         try { try { v2rayController?.javaClass?.getMethod("stopLoop")?.invoke(v2rayController); v2rayController = null } catch (_: Exception) {}
+        try { HevTun.stopNative() } catch (_: Throwable) {}
         try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
         try { socksServer?.close(); socksServer = null } catch (_: Exception) {}
         localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
@@ -505,33 +506,33 @@ class SanggarVpnService : VpnService() {
 
     private fun startHevTunnel(fd: Int) {
         try {
-            val bin = java.io.File(applicationInfo.nativeLibraryDir, "libtun2socks.so")
-            val pb = ProcessBuilder(
-                bin.absolutePath,
-                "--device", "fd://$fd",
-                "--proxy", "socks5://127.0.0.1:$socksPort",
-                "--loglevel", "info"
+            val cfgFile = java.io.File(cacheDir, "hev_tunnel.yml")
+            cfgFile.writeText(
+                """
+                tunnel:
+                  mtu: 1500
+                socks5:
+                  port: $socksPort
+                  address: 127.0.0.1
+                  udp: 'udp'
+                misc:
+                  task-stack-size: 81920
+                  log-level: warn
+                """.trimIndent()
             )
-            pb.redirectErrorStream(true)
-            try {
-                vpnInterface?.fileDescriptor?.let { pfd ->
-                    android.system.Os.fcntlInt(pfd, android.system.OsConstants.F_SETFD, 0)
-                }
-            } catch (_: Exception) {}
-            val proc = pb.start()
-            tunProcess = proc
-            sendLog("[TUN] tun2socks dijalankan (FD=$fd -> 127.0.0.1:$socksPort)", true)
+            sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$socksPort)", true)
             Thread {
                 try {
-                    proc.inputStream.bufferedReader().forEachLine { line ->
-                        if (line.isNotBlank()) sendLog("[TUN] $line", true)
+                    val code = HevTun.startNative(cfgFile.absolutePath, fd)
+                    if (code != 0) {
+                        sendLog("[TUN] HevTun JNI selesai (code=$code)", true)
                     }
-                    val code = proc.waitFor()
-                    sendLog("[TUN] tun2socks berhenti (exit=$code)", true)
-                } catch (_: Exception) {}
+                } catch (e: Throwable) {
+                    sendLog("[TUN] HevTun JNI ERROR: ${e.message}", true)
+                }
             }.start()
         } catch (e: Exception) {
-            sendLog("[TUN] ERROR: ${e.message}", false)
+            sendLog("[TUN] ERROR: ${e.message}", true)
         }
     }
 
