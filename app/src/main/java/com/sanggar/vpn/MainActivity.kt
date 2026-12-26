@@ -729,4 +729,27 @@ class MainActivity : AppCompatActivity() {
         try { unregisterReceiver(logReceiver) } catch (_: Exception) {}
         super.onDestroy()
     }
+
+    private fun openLock4gSettings() {
+        try {
+            val intent = Intent(Intent.ACTION_MAIN).apply {
+                setClassName("com.android.phone", "com.android.phone.settings.RadioInfo")
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            try {
+                val intent = Intent(Intent.ACTION_MAIN).apply {
+                    setClassName("com.android.settings", "com.android.settings.RadioInfo")
+                }
+                startActivity(intent)
+            } catch (e2: Exception) {
+                try {
+                    startActivity(Intent(android.provider.Settings.ACTION_DATA_ROAMING_SETTINGS))
+                    Toast.makeText(this, "HP ini memblokir menu Lock 4G otomatis", Toast.LENGTH_SHORT).show()
+                } catch (e3: Exception) {
+                    Toast.makeText(this, "Tidak dapat membuka pengaturan 4G", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 }

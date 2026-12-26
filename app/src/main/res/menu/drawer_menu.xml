@@ -10,6 +10,10 @@
         android:id="@+id/nav_battery"
         android:title="Penghemat Baterai" />
     <item
+        android:id="@+id/nav_lock_4g"
+        android:title="Lock 4G (LTE Only)" />
+
+    <item
         android:id="@+id/nav_about"
         android:title="Tentang" />
 </menu>
