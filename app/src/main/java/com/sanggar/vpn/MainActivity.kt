@@ -57,6 +57,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fabMenuContainer: LinearLayout
 
     private var swipeGestureDetector: GestureDetector? = null
+    private var touchStartX = 0f
+    private var touchStartY = 0f
+    private var onShowSshTab: (() -> Unit)? = null
+    private var onShowLogTab: (() -> Unit)? = null
     private var pendingHost = ""
     private var pendingPort = 22
     private var pendingUser = ""
@@ -262,6 +266,8 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
+        onShowSshTab = { showSshTab() }
+        onShowLogTab = { showLogTab() }
         tabSsh.setOnClickListener { showSshTab() }
         tabLog.setOnClickListener { showLogTab() }
 
@@ -805,6 +811,20 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         swipeGestureDetector?.onTouchEvent(ev)
+        when (ev.action) {
+            MotionEvent.ACTION_DOWN -> {
+                touchStartX = ev.rawX
+                touchStartY = ev.rawY
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = ev.rawX - touchStartX
+                val dy = ev.rawY - touchStartY
+                // Jarak geser minimal 120px mendatar dan lebih dominan dari vertikal
+                if (abs(dx) > 120 && abs(dx) > abs(dy) * 1.5f) {
+                    if (dx < 0) onShowLogTab?.invoke() else onShowSshTab?.invoke()
+                }
+            }
+        }
         return super.dispatchTouchEvent(ev)
     }
 }
