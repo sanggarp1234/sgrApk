@@ -363,6 +363,7 @@ class SanggarVpnService : VpnService() {
 
     private fun stopTunnel() {
         try { try { v2rayController?.javaClass?.getMethod("stopLoop")?.invoke(v2rayController); v2rayController = null } catch (_: Exception) {}
+        sendLog("[HEV] stopNative dipanggil dari stopTunnel()", true)
         try { HevTun.stopNative() } catch (_: Throwable) {}
         try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
         try { socksServer?.close(); socksServer = null } catch (_: Exception) {}
@@ -533,10 +534,13 @@ class SanggarVpnService : VpnService() {
                 """
                 tunnel:
                   mtu: 1500
-                  ipv4-address: 10.0.0.2
+                  ipv4: 10.0.0.2
                 socks5:
                   address: 127.0.0.1
                   port: $hevForwardPort
+                  udp: 'tcp'
+                misc:
+                  log-level: debug
                 """.trimIndent()
             )
             sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$hevForwardPort)", true)

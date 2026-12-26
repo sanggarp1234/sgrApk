@@ -2,6 +2,7 @@
 #include <dlfcn.h>
 #include <android/log.h>
 #include <stddef.h>
+#include <stdatomic.h>
 
 #define TAG "SanggarHevJNI"
 
@@ -13,6 +14,7 @@ static void *g_lib = NULL;
 static fn_main_from_file g_main = NULL;
 static fn_quit g_quit = NULL;
 static fn_stats g_stats = NULL;
+static atomic_int g_running = 0;
 
 static int ensure_loaded(void) {
     if (g_main && g_quit) return 1;
@@ -76,7 +78,9 @@ Java_com_sanggar_vpn_HevTun_startNative(
     __android_log_print(ANDROID_LOG_INFO, TAG,
                         "Starting Hev: fd=%d", tun_fd);
 
+    atomic_store(&g_running, 1);
     int result = g_main(path, tun_fd);
+    atomic_store(&g_running, 0);
 
     (*env)->ReleaseStringUTFChars(env, config_path, path);
 
@@ -87,7 +91,7 @@ Java_com_sanggar_vpn_HevTun_startNative(
 
 JNIEXPORT void JNICALL
 Java_com_sanggar_vpn_HevTun_stopNative(JNIEnv *env, jobject thiz) {
-    if (g_quit) {
+    if (g_quit && atomic_load(&g_running)) {
         __android_log_print(ANDROID_LOG_INFO, TAG, "Stopping Hev");
         g_quit();
     }
