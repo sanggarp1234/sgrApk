@@ -56,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fabAdd: TextView
     private lateinit var fabMenuContainer: LinearLayout
 
+    private var swipeGestureDetector: GestureDetector? = null
     private var pendingHost = ""
     private var pendingPort = 22
     private var pendingUser = ""
@@ -196,7 +197,7 @@ class MainActivity : AppCompatActivity() {
             tabLog.setBackgroundResource(R.drawable.bg_tab_active)
         }
 
-        val gestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
+        swipeGestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
             override fun onFling(
                 e1: MotionEvent?,
                 e2: MotionEvent,
@@ -215,15 +216,15 @@ class MainActivity : AppCompatActivity() {
         })
         swipeContainer.setOnTouchListener { _, event ->
             if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
-            gestureDetector.onTouchEvent(event)
+            swipeGestureDetector?.onTouchEvent(event) ?: false
         }
         panelSsh.setOnTouchListener { _, event ->
             if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
-            gestureDetector.onTouchEvent(event)
+            swipeGestureDetector?.onTouchEvent(event) ?: false
         }
         panelLog.setOnTouchListener { _, event ->
             if (fabMenuOpen && event.action == MotionEvent.ACTION_DOWN) closeFabMenu()
-            gestureDetector.onTouchEvent(event)
+            swipeGestureDetector?.onTouchEvent(event) ?: false
             false
         }
 
@@ -800,5 +801,10 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }.start()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        swipeGestureDetector?.onTouchEvent(ev)
+        return super.dispatchTouchEvent(ev)
     }
 }
