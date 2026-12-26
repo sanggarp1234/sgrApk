@@ -112,12 +112,6 @@ class SanggarVpnService : VpnService() {
                     }
                     return@Thread
                 }
-                    sendLog("[V2RAY] Config siap, tetapi core libv2ray/xray (.aar) belum terpasang di APK.", false)
-                    sendLog("[V2RAY] Tambahkan libv2ray.aar di app/libs/ untuk mengaktifkan koneksi V2Ray asli.", false)
-                    stopTunnel()
-                    stopSelf()
-                    return@Thread
-                }
 
                 var connectHost = host
                 var connectPort = port
