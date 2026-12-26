@@ -530,6 +530,8 @@ class SanggarVpnService : VpnService() {
 
     private fun testSocks5Forward(port: Int): String {
         val host = "api.ipify.org"
+        var phase = "LOCAL_CONNECT"
+
         return try {
             Socket().use { socket ->
                 socket.connect(InetSocketAddress("127.0.0.1", port), 3000)
@@ -538,7 +540,7 @@ class SanggarVpnService : VpnService() {
                 val input = java.io.DataInputStream(socket.getInputStream())
                 val output = java.io.DataOutputStream(socket.getOutputStream())
 
-                // SOCKS5 handshake
+                phase = "SOCKS5_HANDSHAKE"
                 output.write(byteArrayOf(0x05, 0x01, 0x00))
                 output.flush()
 
@@ -548,7 +550,7 @@ class SanggarVpnService : VpnService() {
                     return "HANDSHAKE FAILED: version=$version method=$method"
                 }
 
-                // SOCKS5 CONNECT api.ipify.org:443
+                phase = "SOCKS5_CONNECT"
                 val hostBytes = host.toByteArray(Charsets.US_ASCII)
                 output.write(byteArrayOf(0x05, 0x01, 0x00, 0x03, hostBytes.size.toByte()))
                 output.write(hostBytes)
@@ -572,12 +574,13 @@ class SanggarVpnService : VpnService() {
                     return "CONNECT FAILED: reply=$replyCode"
                 }
 
-                // TLS + HTTP test
+                phase = "TLS_HANDSHAKE"
                 val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
                 val tls = factory.createSocket(socket, host, 443, true) as SSLSocket
                 tls.soTimeout = 8000
                 tls.startHandshake()
 
+                phase = "HTTP_REQUEST"
                 val request =
                     "GET / HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n"
                 tls.outputStream.write(request.toByteArray(Charsets.US_ASCII))
@@ -591,7 +594,7 @@ class SanggarVpnService : VpnService() {
                 status
             }
         } catch (e: Exception) {
-            "FAILED: ${e.javaClass.simpleName}: ${e.message ?: "no detail"}"
+            "FAILED at $phase: ${e.javaClass.simpleName}: ${e.message ?: "no detail"}"
         }
     }
 
