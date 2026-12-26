@@ -293,6 +293,7 @@ class SanggarVpnService : VpnService() {
                         out.write(item.first.toByteArray(Charsets.ISO_8859_1))
                         out.flush()
                         if (chunks.size > 1) {
+                            sendLog("[PAYLOAD ${idx + 1}/${chunks.size}] ${item.first.replace("\r", "\\r").replace("\n", "\\n")}", true)
                             sendLog("payload part ${idx + 1}/${chunks.size} sent", true)
                         }
                         if (item.second > 0L) Thread.sleep(item.second)
