@@ -186,10 +186,21 @@ class SanggarVpnService : VpnService() {
                 if (enhanced) {
                     session.setServerAliveInterval(10000)
                     session.setServerAliveCountMax(5)
-                    session.setConfig("TCPNoDelay", "yes")
+                    config["TCPNoDelay"] = "yes"
                     sendLog("[SSH] Mode Ditingkatkan (Enhanced) aktif (Keep-Alive + NoDelay).", true)
                 }
                 session.setConfig(config)
+                session.setSocketFactory(object : com.jcraft.jsch.SocketFactory {
+                    override fun createSocket(host: String, port: Int): java.net.Socket {
+                        val sock = java.net.Socket()
+                        val addr = java.net.InetSocketAddress(host, port)
+                        try { protect(sock) } catch (_: Throwable) {}
+                        sock.connect(addr, session.timeout.coerceAtLeast(15000))
+                        return sock
+                    }
+                    override fun getInputStream(socket: java.net.Socket) = socket.getInputStream()
+                    override fun getOutputStream(socket: java.net.Socket) = socket.getOutputStream()
+                })
                 session.timeout = 15000
                 session.connect()
                 sshSession = session
