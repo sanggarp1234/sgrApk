@@ -122,7 +122,7 @@ class MainActivity : AppCompatActivity() {
         val tabSsh = findViewById<TextView>(R.id.tabSsh)
         val tabLog = findViewById<TextView>(R.id.tabLog)
         val panelSsh = findViewById<LinearLayout>(R.id.panelSsh)
-        val panelLog = findViewById<ScrollView>(R.id.panelLog)
+        val panelLog = findViewById<android.view.View>(R.id.panelLog)
         val swipeContainer = findViewById<FrameLayout>(R.id.swipeContainer)
 
         etAccount = findViewById(R.id.etAccount)
