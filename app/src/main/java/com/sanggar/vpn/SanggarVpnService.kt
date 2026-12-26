@@ -3,6 +3,7 @@ package com.sanggar.vpn
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.net.VpnService
 import android.os.Build
@@ -129,8 +130,15 @@ class SanggarVpnService : VpnService() {
                     sendLog("[DNS] DNS aktif: 8.8.8.8 / 1.1.1.1", true)
                 }
 
+                val openIntent = PendingIntent.getActivity(
+                    this, 0,
+                    Intent(this, MainActivity::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+                )
+                builder.setConfigureIntent(openIntent)
                 vpnInterface = builder.establish()
-                sendLog("[VPN] Tunnel aktif! (Ikon kunci muncul)", true)
+                updateNotification("VPN Aktif • SSH service running", ongoing = true, showTimer = true)
+                sendLog("[VPN] Tunnel aktif! (Ikon VPN muncul di bar atas)", true)
 
             } catch (e: Exception) {
                 sendLog("[ERROR] Gagal konek: ${e.message}", false)
@@ -241,7 +249,12 @@ class SanggarVpnService : VpnService() {
         sendBroadcast(intent)
     }
 
-    private fun createNotification(text: String): Notification {
+    private fun updateNotification(text: String, ongoing: Boolean = true, showTimer: Boolean = false) {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(1, createNotification(text, ongoing, showTimer))
+    }
+
+    private fun createNotification(text: String, ongoing: Boolean = true, showTimer: Boolean = false): Notification {
         val channelId = "sanggar_vpn_channel"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val ch = NotificationChannel(channelId, "Sanggar VPN", NotificationManager.IMPORTANCE_LOW)
@@ -251,14 +264,34 @@ class SanggarVpnService : VpnService() {
             Notification.Builder(this, channelId)
                 .setContentTitle("SanggarVPN Pro")
                 .setContentText(text)
-                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setSmallIcon(R.drawable.ic_stat_spider)
+                .setOngoing(ongoing)
+                .setUsesChronometer(showTimer)
+                .setWhen(System.currentTimeMillis())
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        this, 0,
+                        Intent(this, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+                    )
+                )
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
                 .setContentTitle("SanggarVPN Pro")
                 .setContentText(text)
-                .setSmallIcon(android.R.drawable.ic_lock_lock)
+                .setSmallIcon(R.drawable.ic_stat_spider)
+                .setOngoing(ongoing)
+                .setUsesChronometer(showTimer)
+                .setWhen(System.currentTimeMillis())
+                .setContentIntent(
+                    PendingIntent.getActivity(
+                        this, 0,
+                        Intent(this, MainActivity::class.java),
+                        PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+                    )
+                )
                 .build()
         }
     }
