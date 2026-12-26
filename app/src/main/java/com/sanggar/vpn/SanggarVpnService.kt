@@ -194,6 +194,7 @@ class SanggarVpnService : VpnService() {
 
                 val builder = Builder()
                     .setSession("SanggarVPN Pro")
+                    .setMtu(1500)
                     .addAddress("10.0.0.2", 24)
                     .addRoute("0.0.0.0", 0)
                 if (useDns) {
@@ -208,10 +209,15 @@ class SanggarVpnService : VpnService() {
                     PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
                 )
                 builder.setConfigureIntent(openIntent)
-                vpnInterface = builder.establish()
-                vpnInterface?.let { startHevTunnel(it.fd) }
-                updateNotification("VPN Aktif • SSH service running", ongoing = true, showTimer = true)
-                sendLog("SanggarVPN ready to use", true)
+                val tun = builder.establish()
+                    ?: throw IllegalStateException("Android gagal membuat VPN interface (establish null)")
+                vpnInterface = tun
+
+                sendLog("[TUN] Interface Android berhasil dibuat (FD=${tun.fd})", true)
+                startHevTunnel(tun.fd)
+
+                updateNotification("SSH tersambung • HevTun menyiapkan tunnel", ongoing = true, showTimer = true)
+                sendLog("[SSH] SSH dan port forwarding aktif; HevTun sedang dijalankan.", true)
 
             } catch (e: Exception) {
                 sendLog("[ERROR] Gagal konek: ${e.message}", false)
@@ -524,6 +530,7 @@ class SanggarVpnService : VpnService() {
                 """
                 tunnel:
                   mtu: 1500
+                  ipv4: 10.0.0.2
                 socks5:
                   port: $hevForwardPort
                   address: 127.0.0.1

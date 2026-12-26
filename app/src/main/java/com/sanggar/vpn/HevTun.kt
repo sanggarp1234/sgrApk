@@ -7,4 +7,5 @@ object HevTun {
 
     external fun startNative(configPath: String, tunFd: Int): Int
     external fun stopNative()
+    external fun getStats(): LongArray
 }
