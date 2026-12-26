@@ -1,0 +1,60 @@
+name: Build hev-socks5-tunnel JNI (.so)
+
+on:
+  workflow_dispatch:
+    inputs:
+      hev_ref:
+        description: "Tag/branch/commit hev-socks5-tunnel (contoh: 2.6.5 atau main)"
+        required: true
+        default: "main"
+
+jobs:
+  build-so:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout hev-socks5-tunnel
+        uses: actions/checkout@v4
+        with:
+          repository: Heiher/hev-socks5-tunnel
+          ref: ${{ inputs.hev_ref }}
+          submodules: recursive
+          path: hev-src
+
+      - name: Setup Android NDK
+        uses: android-actions/setup-ndk@v2
+        with:
+          ndk-version: r27c
+          force: true
+
+      - name: Build arm64-v8a & armeabi-v7a
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="${ANDROID_NDK_HOME:-$ANDROID_NDK_ROOT}"
+          TOOLCHAIN="$NDK/build/cmake/android.toolchain.cmake"
+          OUT_ROOT="$PWD/out/jniLibs"
+
+          for ABI in arm64-v8a armeabi-v7a; do
+            BUILD_DIR="$PWD/build-${ABI}"
+            cmake -S "$PWD/hev-src" -B "$BUILD_DIR" \
+              -G "Ninja" \
+              -DCMAKE_TOOLCHAIN_FILE="$TOOLCHAIN" \
+              -DANDROID_ABI="$ABI" \
+              -DANDROID_PLATFORM=android-24 \
+              -DBUILD_SHARED_LIBS=ON
+            cmake --build "$BUILD_DIR" -j"$(nproc)"
+
+            mkdir -p "$OUT_ROOT/$ABI"
+            SO_FOUND=$(find "$BUILD_DIR" -name "libhev-socks5-tunnel.so" -type f | head -n 1)
+            test -n "$SO_FOUND"
+            cp -f "$SO_FOUND" "$OUT_ROOT/$ABI/libhev-socks5-tunnel.so"
+            "${NDK}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" --strip-unneeded "$OUT_ROOT/$ABI/libhev-socks5-tunnel.so" || true
+          done
+
+          sha256sum "$OUT_ROOT"/*/*.so | tee "$PWD/out/SHA256SUMS.txt"
+
+      - name: Upload jniLibs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hev-socks5-tunnel-jniLibs
+          path: out/
