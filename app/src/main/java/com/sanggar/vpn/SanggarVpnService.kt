@@ -199,7 +199,7 @@ class SanggarVpnService : VpnService() {
 
                 val builder = Builder()
                     .setSession("SanggarVPN Pro")
-                    .setMtu(1500)
+                    .setMtu(1380)
                     .addAddress("10.0.0.2", 24)
                     .addRoute("0.0.0.0", 0)
                 if (useDns) {
@@ -392,12 +392,12 @@ class SanggarVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
-        try { try { v2rayController?.javaClass?.getMethod("stopLoop")?.invoke(v2rayController); v2rayController = null } catch (_: Exception) {}
+        try { v2rayController?.javaClass?.getMethod("stopLoop")?.invoke(v2rayController); v2rayController = null } catch (_: Exception) {}
         sendLog("[HEV] stopNative dipanggil dari stopTunnel()", true)
         try { HevTun.stopNative() } catch (_: Throwable) {}
         try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
         try { socksServer?.close(); socksServer = null } catch (_: Exception) {}
-        localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
+        try { localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
         try {
             val session = sshSession
             if (session != null) {
@@ -564,7 +564,7 @@ class SanggarVpnService : VpnService() {
             cfgFile.writeText(
                 """
                 tunnel:
-                  mtu: 1500
+                  mtu: 1380
                   ipv4: 10.0.0.2
                 socks5:
                   address: 127.0.0.1
@@ -658,9 +658,7 @@ class SanggarVpnService : VpnService() {
             val cm = getSystemService(ConnectivityManager::class.java)
             val activeNet = cm?.activeNetwork
             val lp: LinkProperties? = cm?.getLinkProperties(activeNet)
-            val defaultGw = lp?.routes?.firstOrNull { it.isDefaultRoute }?.gateway
-
-            if (defaultGw != null) {
+            if (lp != null) {
                 for (ip in resolvedIps) {
                     val prefix = if (ip is Inet4Address) 32 else 128
                     runCatching {
