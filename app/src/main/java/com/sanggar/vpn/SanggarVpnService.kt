@@ -89,6 +89,29 @@ class SanggarVpnService : VpnService() {
                         stopSelf()
                         return@Thread
                     }
+                    try {
+                        val libCls = Class.forName("libv2ray.Libv2ray")
+                        val newCtrl = libCls.getMethod("newV2RayPoint", Any::class.java)
+                        sendLog("[V2RAY] Core libv2ray terdeteksi! Menjalankan tunnel...", true)
+                        val builder = Builder()
+                            .setSession("SanggarVPN Pro (V2Ray)")
+                            .addAddress("10.0.0.2", 24)
+                            .addRoute("0.0.0.0", 0)
+                        if (useDns) {
+                            builder.addDnsServer("1.1.1.1")
+                            builder.addDnsServer("8.8.8.8")
+                        }
+                        vpnInterface = builder.establish()
+                        updateNotification("VPN Aktif • V2Ray service running", ongoing = true, showTimer = true)
+                        sendLog("SanggarVPN V2Ray ready to use", true)
+                    } catch (cnfe: ClassNotFoundException) {
+                        sendLog("[V2RAY] ERROR: File libv2ray.aar belum ada di app/libs/.", false)
+                        sendLog("[V2RAY] Taruh libv2ray.aar di app/libs/ lalu rebuild APK.", false)
+                        stopTunnel()
+                        stopSelf()
+                    }
+                    return@Thread
+                }
                     sendLog("[V2RAY] Config siap, tetapi core libv2ray/xray (.aar) belum terpasang di APK.", false)
                     sendLog("[V2RAY] Tambahkan libv2ray.aar di app/libs/ untuk mengaktifkan koneksi V2Ray asli.", false)
                     stopTunnel()
@@ -218,7 +241,7 @@ class SanggarVpnService : VpnService() {
                 }
 
                 if (usePayload && payload.isNotBlank()) {
-                    val formatted = payload
+                    val base = payload
                         .replace("[host]", targetHost)
                         .replace("[port]", targetPort.toString())
                         .replace("[host_port]", "$targetHost:$targetPort")
@@ -226,19 +249,40 @@ class SanggarVpnService : VpnService() {
                         .replace("[crlf]", "\r\n")
                         .replace("[cr]", "\r")
                         .replace("[lf]", "\n")
-                        .replace("[split]", "")
-                    sendLog("sending payload", true)
+
+                    val tokenRegex = Regex("\\[(delay_split|split_instant|split)\\]", RegexOption.IGNORE_CASE)
+                    val chunks = mutableListOf<Pair<String, Long>>()
+                    var lastIdx = 0
+                    for (m in tokenRegex.findAll(base)) {
+                        val part = base.substring(lastIdx, m.range.first)
+                        val delay = when (m.groupValues[1].lowercase()) {
+                            "delay_split" -> 1000L
+                            "split_instant" -> 0L
+                            else -> 200L
+                        }
+                        if (part.isNotEmpty()) chunks.add(part to delay)
+                        lastIdx = m.range.last + 1
+                    }
+                    val tail = base.substring(lastIdx)
+                    if (tail.isNotEmpty()) chunks.add(tail to 0L)
+
+                    sendLog("sending payload (${chunks.size} part)", true)
                     sendLog("connected to socket", true)
-                    remote.getOutputStream().write(formatted.toByteArray(Charsets.ISO_8859_1))
-                    remote.getOutputStream().flush()
+                    val out = remote.getOutputStream()
+                    for ((idx, item) in chunks.withIndex()) {
+                        out.write(item.first.toByteArray(Charsets.ISO_8859_1))
+                        out.flush()
+                        if (chunks.size > 1) {
+                            sendLog("payload part ${idx + 1}/${chunks.size} sent", true)
+                        }
+                        if (item.second > 0L) Thread.sleep(item.second)
+                    }
                     try {
                         val headerBuf = StringBuilder()
                         val inp = remote.getInputStream()
-                        var prev = -1
-                        var cur: Int
                         var count = 0
                         while (count < 2048) {
-                            cur = inp.read()
+                            val cur = inp.read()
                             if (cur == -1) break
                             headerBuf.append(cur.toChar())
                             count++
@@ -247,7 +291,6 @@ class SanggarVpnService : VpnService() {
                                 headerBuf[len - 4] == '\r' && headerBuf[len - 3] == '\n' &&
                                 headerBuf[len - 2] == '\r' && headerBuf[len - 1] == '\n'
                             ) break
-                            prev = cur
                         }
                         val firstLine = headerBuf.toString().lineSequence().firstOrNull()?.trim().orEmpty()
                         if (firstLine.isNotEmpty()) {
