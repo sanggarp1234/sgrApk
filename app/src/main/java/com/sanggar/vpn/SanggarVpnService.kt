@@ -82,11 +82,13 @@ class SanggarVpnService : VpnService() {
                     sendLog("[V2RAY] Membaca konfigurasi V2Ray...", true)
                     if (v2rayRaw.isBlank()) {
                         sendLog("[V2RAY] ERROR: Akun V2Ray belum diisi di menu V2ray Settings.", false)
+                        stopTunnel()
                         stopSelf()
                         return@Thread
                     }
                     sendLog("[V2RAY] Config siap, tetapi core libv2ray/xray (.aar) belum terpasang di APK.", false)
                     sendLog("[V2RAY] Tambahkan libv2ray.aar di app/libs/ untuk mengaktifkan koneksi V2Ray asli.", false)
+                    stopTunnel()
                     stopSelf()
                     return@Thread
                 }
@@ -108,10 +110,10 @@ class SanggarVpnService : VpnService() {
                 val config = Properties()
                 config["StrictHostKeyChecking"] = "no"
                 if (enhanced) {
-                    config["Compression"] = "yes"
-                    session.setServerAliveInterval(15000)
-                    session.setServerAliveCountMax(3)
-                    sendLog("[SSH] Mode Ditingkatkan (Enhanced) aktif.", true)
+                    session.setServerAliveInterval(10000)
+                    session.setServerAliveCountMax(5)
+                    session.setConfig("TCPNoDelay", "yes")
+                    sendLog("[SSH] Mode Ditingkatkan (Enhanced) aktif (Keep-Alive + NoDelay).", true)
                 }
                 session.setConfig(config)
                 session.timeout = 15000
@@ -236,8 +238,17 @@ class SanggarVpnService : VpnService() {
         try { vpnInterface?.close(); vpnInterface = null } catch (_: Exception) {}
         workerThread?.interrupt()
         workerThread = null
+        try {
+            val nm = getSystemService(NotificationManager::class.java)
+            nm.cancel(1)
+        } catch (_: Exception) {}
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } else {
+            @Suppress("DEPRECATION")
+            stopForeground(true)
+        }
         sendLog("[INFO] Tunnel dihentikan.", false)
-        stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     private fun sendLog(msg: String, isConnected: Boolean) {
