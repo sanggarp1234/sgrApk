@@ -532,12 +532,8 @@ class SanggarVpnService : VpnService() {
                   mtu: 1500
                   ipv4: 10.0.0.2
                 socks5:
-                  port: $hevForwardPort
                   address: 127.0.0.1
-                  udp: 'tcp'
-                misc:
-                  task-stack-size: 81920
-                  log-level: warn
+                  port: $hevForwardPort
                 """.trimIndent()
             )
             sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$hevForwardPort, UDP-over-TCP)", true)
