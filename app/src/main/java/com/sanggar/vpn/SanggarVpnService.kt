@@ -202,6 +202,9 @@ class SanggarVpnService : VpnService() {
                     builder.addDnsServer("1.1.1.1")
                     sendLog("[DNS] DNS aktif: 8.8.8.8 / 1.1.1.1", true)
                 }
+                try {
+                    builder.addDisallowedApplication(packageName)
+                } catch (_: Exception) {}
 
                 val openIntent = PendingIntent.getActivity(
                     this, 0,
