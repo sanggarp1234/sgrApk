@@ -496,9 +496,9 @@ class SanggarVpnService : VpnService() {
             val bin = java.io.File(applicationInfo.nativeLibraryDir, "libtun2socks.so")
             val pb = ProcessBuilder(
                 bin.absolutePath,
-                "-device", "fd://$fd",
-                "-proxy", "socks5://127.0.0.1:$socksPort",
-                "-loglevel", "info"
+                "--device", "fd://$fd",
+                "--proxy", "socks5://127.0.0.1:$socksPort",
+                "--loglevel", "info"
             )
             pb.redirectErrorStream(true)
             val proc = pb.start()
