@@ -34,6 +34,8 @@ class SanggarVpnService : VpnService() {
     private var tunProcess: Process? = null
     private var v2rayController: Any? = null
     private val socksPort = 10808
+    private val hevForwardPort = 10909
+    private val hevRemotePort = 10809
 
     companion object {
         const val ACTION_CONNECT = "com.sanggar.vpn.CONNECT"
@@ -182,7 +184,11 @@ class SanggarVpnService : VpnService() {
                 val serverVer = try { session.serverVersion ?: "SSH-2.0" } catch (_: Exception) { "SSH-2.0" }
                 sendLog(serverVer, true)
                 sendLog("ssh authenticate with password", true)
-                startSocks5OverSsh(session)
+                session.setPortForwardingL(
+                    "127.0.0.1", hevForwardPort,
+                    "127.0.0.1", hevRemotePort
+                )
+                sendLog("[SSH] Forward Hev SOCKS5 aktif: 127.0.0.1:$hevForwardPort -> VPS 127.0.0.1:$hevRemotePort", true)
                 sendLog("ssh forward successfully", true)
                 sendLog("ssh connected", true)
 
@@ -352,7 +358,14 @@ class SanggarVpnService : VpnService() {
         try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
         try { socksServer?.close(); socksServer = null } catch (_: Exception) {}
         localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
-        try { sshSession?.disconnect(); sshSession = null } catch (_: Exception) {}
+        try {
+            val session = sshSession
+            if (session != null) {
+                try { session.delPortForwardingL(hevForwardPort) } catch (_: Exception) {}
+                session.disconnect()
+            }
+            sshSession = null
+        } catch (_: Exception) {}
         try { vpnInterface?.close(); vpnInterface = null } catch (_: Exception) {}
         workerThread?.interrupt()
         workerThread = null
@@ -512,22 +525,22 @@ class SanggarVpnService : VpnService() {
                 tunnel:
                   mtu: 1500
                 socks5:
-                  port: $socksPort
+                  port: $hevForwardPort
                   address: 127.0.0.1
-                  udp: 'udp'
+                  udp: 'tcp'
                 misc:
                   task-stack-size: 81920
                   log-level: warn
                 """.trimIndent()
             )
-            sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$socksPort)", true)
+            sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$hevForwardPort, UDP-over-TCP)", true)
             Thread {
                 try {
                     var ready = false
                     for (i in 0..20) {
                         try {
                             java.net.Socket().use { probe ->
-                                probe.connect(java.net.InetSocketAddress("127.0.0.1", socksPort), 200)
+                                probe.connect(java.net.InetSocketAddress("127.0.0.1", hevForwardPort), 200)
                                 ready = true
                             }
                             if (ready) break
@@ -535,7 +548,7 @@ class SanggarVpnService : VpnService() {
                             Thread.sleep(150)
                         }
                     }
-                    if (!ready) sendLog("[TUN] Warning: SOCKS5 127.0.0.1:$socksPort belum merespons", true)
+                    if (!ready) sendLog("[TUN] Warning: Forward 127.0.0.1:$hevForwardPort belum merespons", false)
                     val code = HevTun.startNative(cfgFile.absolutePath, fd)
                     sendLog("[TUN] HevTun JNI return code=$code (tunnel berhenti!)", true)
                 } catch (e: Throwable) {
