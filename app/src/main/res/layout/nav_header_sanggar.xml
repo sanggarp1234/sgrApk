@@ -27,7 +27,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="2dp"
-        android:text="Official group"
+        android:text="Versi 1.0"
         android:textColor="#80CBC4"
         android:textSize="11sp" />
 </LinearLayout>

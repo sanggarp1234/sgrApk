@@ -254,6 +254,8 @@ class MainActivity : AppCompatActivity() {
                 R.id.nav_payload -> if (isConfigLocked) showLocked3dDialog() else showPayload3dDialog()
                 R.id.nav_sni -> if (isConfigLocked) showLocked3dDialog() else showSni3dDialog()
                 R.id.nav_battery -> openBatterySaver()
+                R.id.nav_lock_4g -> openLock4gSettings()
+                R.id.nav_update -> checkAppUpdate()
                 R.id.nav_about -> showAboutDialog()
             }
             true

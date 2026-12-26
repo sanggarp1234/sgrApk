@@ -2,22 +2,22 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <item
         android:id="@+id/nav_payload"
-        android:title="Payload" />
+        android:title="⚡  Payload" />
     <item
         android:id="@+id/nav_sni"
-        android:title="SNI / Bug Host" />
+        android:title="🌐  SNI / Bug Host" />
     <item
         android:id="@+id/nav_battery"
-        android:title="Penghemat Baterai" />
+        android:title="🔋  Penghemat Baterai" />
     <item
         android:id="@+id/nav_lock_4g"
-        android:title="Lock 4G (LTE Only)" />
+        android:title="📶  Lock 4G (LTE Only)" />
     <item
         android:id="@+id/nav_update"
-        android:title="Update Aplikasi" />
+        android:title="🔄  Update Aplikasi" />
 
 
     <item
         android:id="@+id/nav_about"
-        android:title="Tentang" />
+        android:title="ℹ️  Tentang" />
 </menu>
