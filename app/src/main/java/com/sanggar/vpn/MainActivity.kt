@@ -43,6 +43,7 @@ class MainActivity : AppCompatActivity() {
     private var connected = false
     private var fabMenuOpen = false
     private var isUpdatingChecks = false
+    private var isTunnelActive = false
     private var isConfigLocked = false
 
     private lateinit var tvLog: TextView
@@ -165,7 +166,8 @@ class MainActivity : AppCompatActivity() {
         cbDns.isChecked = true
 
         // Aturan ceklis otomatis V2Ray (seperti HTTP Custom)
-        cbV2ray.setOnCheckedChangeListener { _, isChecked ->
+        cbV2ray.setOnCheckedChangeListener { cb, isChecked ->
+            if (isTunnelActive && !isUpdatingChecks) { isUpdatingChecks = true; cb.isChecked = !isChecked; isUpdatingChecks = false; return@setOnCheckedChangeListener }
             if (isUpdatingChecks) return@setOnCheckedChangeListener
             if (isChecked) {
                 isUpdatingChecks = true
@@ -853,11 +855,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setCheckboxesEnabled(enabled: Boolean) {
-        cbPayload.isEnabled = enabled
-        cbEnhanced.isEnabled = enabled
-        cbDns.isEnabled = enabled
-        cbSsl.isEnabled = enabled
-        cbV2ray.isEnabled = enabled
+        isTunnelActive = !enabled
+        val allow = enabled
+        listOf(cbPayload, cbEnhanced, cbDns, cbSsl, cbSlowDns, cbV2ray).forEach { cb ->
+            cb.isEnabled = allow
+            cb.isClickable = allow
+            cb.alpha = if (allow) 1.0f else 0.55f
+        }
     }
 
 }

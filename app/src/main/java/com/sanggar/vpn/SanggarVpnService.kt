@@ -524,9 +524,7 @@ class SanggarVpnService : VpnService() {
             Thread {
                 try {
                     val code = HevTun.startNative(cfgFile.absolutePath, fd)
-                    if (code != 0) {
-                        sendLog("[TUN] HevTun JNI selesai (code=$code)", true)
-                    }
+                    sendLog("[TUN] HevTun JNI return code=$code", true)
                 } catch (e: Throwable) {
                     sendLog("[TUN] HevTun JNI ERROR: ${e.message}", true)
                 }
