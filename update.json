@@ -1,6 +1,6 @@
 {
-  "version_code": 1,
-  "version_name": "1.0",
-  "apk_url": "https://github.com/sanggarp1234/sgrApk/releases/latest/download/app-debug.apk",
-  "changelog": "Rilis awal SanggarVPN Pro"
+  "versionCode": 2,
+  "versionName": "1.1",
+  "changelog": "Perbaikan swipe 2 arah SSH <-> LOG, notifikasi VPN aktif + ikon laba-laba, fix VPN nyangkut saat disconnect, dan optimasi mode Enhanced.",
+  "apkUrl": "https://github.com/sanggarp1234/sgrApk/releases/download/v1.1/SanggarVPN-Pro-v1.1.apk"
 }
