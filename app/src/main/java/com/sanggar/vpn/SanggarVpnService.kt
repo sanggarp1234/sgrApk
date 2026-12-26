@@ -558,55 +558,6 @@ class SanggarVpnService : VpnService() {
     }
 
 
-
-                phase = "SOCKS5_CONNECT"
-                val hostBytes = host.toByteArray(Charsets.US_ASCII)
-                output.write(byteArrayOf(0x05, 0x01, 0x00, 0x03, hostBytes.size.toByte()))
-                output.write(hostBytes)
-                output.write(byteArrayOf(0x01, 0xBB.toByte()))
-                output.flush()
-
-                val replyVersion = input.readUnsignedByte()
-                val replyCode = input.readUnsignedByte()
-                input.readUnsignedByte()
-                val addressType = input.readUnsignedByte()
-
-                when (addressType) {
-                    1 -> input.readFully(ByteArray(4))
-                    3 -> input.readFully(ByteArray(input.readUnsignedByte()))
-                    4 -> input.readFully(ByteArray(16))
-                    else -> return "CONNECT FAILED: address type=$addressType"
-                }
-                input.readFully(ByteArray(2))
-
-                if (replyVersion != 5 || replyCode != 0) {
-                    return "CONNECT FAILED: reply=$replyCode"
-                }
-
-                phase = "TLS_HANDSHAKE"
-                val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
-                val tls = factory.createSocket(socket, host, 443, true) as SSLSocket
-                tls.soTimeout = 8000
-                tls.startHandshake()
-
-                phase = "HTTP_REQUEST"
-                val request =
-                    "GET / HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n"
-                tls.outputStream.write(request.toByteArray(Charsets.US_ASCII))
-                tls.outputStream.flush()
-
-                val status = java.io.BufferedReader(
-                    java.io.InputStreamReader(tls.inputStream, Charsets.US_ASCII)
-                ).readLine() ?: "NO HTTP RESPONSE"
-
-                tls.close()
-                status
-            }
-        } catch (e: Exception) {
-            "FAILED at $phase: ${e.javaClass.simpleName}: ${e.message ?: "no detail"}"
-        }
-    }
-
     private fun startHevTunnel(fd: Int) {
         try {
             val cfgFile = java.io.File(cacheDir, "hev_tunnel.yml")
