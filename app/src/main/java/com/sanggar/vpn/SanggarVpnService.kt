@@ -123,6 +123,14 @@ class SanggarVpnService : VpnService() {
                             builder.addDnsServer("1.1.1.1")
                             builder.addDnsServer("8.8.8.8")
                         }
+                        try {
+                            applyBypassRoutes(
+                                builder = builder,
+                                sshHostOrIp = "",
+                                proxyHostOrIp = null,
+                                excludeSelfPackage = true
+                            )
+                        } catch (_: Exception) {}
                         vpnInterface = builder.establish()
                         val v2Fd = vpnInterface?.fd ?: 0
                         try {
