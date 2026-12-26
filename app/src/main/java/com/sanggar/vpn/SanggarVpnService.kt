@@ -731,7 +731,7 @@ class SanggarVpnService : VpnService() {
         onLog: (String) -> Unit
     ): Boolean {
         Thread.sleep(initialDelayMs)
-        var lastError: String? = null
+        var lastReason = "tidak ada respons"
 
         for (i in 1..attempts) {
             try {
@@ -747,13 +747,18 @@ class SanggarVpnService : VpnService() {
                     val resp = ByteArray(2)
                     val read = input.read(resp)
                     if (read == 2 && resp[0] == 0x05.toByte() && resp[1] != 0xFF.toByte()) {
-                        onLog("[SOCKS5 TEST] OK ($host:$port) pada percobaan ke-$i")
+                        onLog("[SOCKS5 PROBE] Siap di $host:$port (percobaan $i/$attempts)")
                         return true
                     }
-                    lastError = "invalid handshake reply (${resp.joinToString()})"
+                    lastReason = "balasan handshake tidak standar"
                 }
             } catch (e: Exception) {
-                lastError = "${e.javaClass.simpleName}: ${e.message}"
+                android.util.Log.d("SanggarVpn", "SOCKS5 probe #$i gagal: ${e.javaClass.simpleName}: ${e.message}")
+                lastReason = when (e) {
+                    is java.net.SocketException -> "reset/ditolak sementara"
+                    is java.net.SocketTimeoutException -> "timeout"
+                    else -> "belum siap"
+                }
             }
 
             if (i < attempts) {
@@ -761,7 +766,7 @@ class SanggarVpnService : VpnService() {
             }
         }
 
-        onLog("[SOCKS5 TEST] WARN at SOCKS5_HANDSHAKE ($host:$port): $lastError")
+        onLog("[SOCKS5 PROBE] Dilewati ($lastReason); cek TX/RX TUN untuk status data.")
         return false
     }
 
