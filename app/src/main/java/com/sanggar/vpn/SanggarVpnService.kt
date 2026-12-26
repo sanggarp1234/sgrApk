@@ -556,7 +556,32 @@ class SanggarVpnService : VpnService() {
                         }
                     }
                     if (!ready) sendLog("[TUN] Warning: Forward 127.0.0.1:$hevForwardPort belum merespons", false)
-                    val code = HevTun.startNative(cfgFile.absolutePath, fd)
+                    val statsRunning = java.util.concurrent.atomic.AtomicBoolean(true)
+                    val statsThread = Thread {
+                        var lastTx = -1L
+                        var lastRx = -1L
+                        try {
+                            while (statsRunning.get() && !Thread.currentThread().isInterrupted) {
+                                Thread.sleep(3000)
+                                val st = try { HevTun.getStats() } catch (_: Throwable) { null }
+                                if (st != null && st.size >= 4) {
+                                    val txBytes = st[1]
+                                    val rxBytes = st[3]
+                                    if (txBytes != lastTx || rxBytes != lastRx) {
+                                        lastTx = txBytes
+                                        lastRx = rxBytes
+                                        sendLog("[TUN] TX=${txBytes}B RX=${rxBytes}B", true)
+                                    }
+                                }
+                            }
+                        } catch (_: InterruptedException) {}
+                    }.apply { isDaemon = true; start() }
+                    val code = try {
+                        HevTun.startNative(cfgFile.absolutePath, fd)
+                    } finally {
+                        statsRunning.set(false)
+                        statsThread.interrupt()
+                    }
                     sendLog("[TUN] HevTun JNI return code=$code (tunnel berhenti!)", true)
                 } catch (e: Throwable) {
                     sendLog("[TUN] HevTun JNI ERROR: ${e.message}", true)
