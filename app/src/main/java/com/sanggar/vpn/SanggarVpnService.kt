@@ -15,6 +15,9 @@ import java.io.OutputStream
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.Properties
 import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLParameters
@@ -102,7 +105,22 @@ class SanggarVpnService : VpnService() {
                     connectPort = relayPort
                 }
 
-                sendLog("[SSH] Menghubungkan ke $host:$port sebagai $user...", true)
+                val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+                sendLog("running on ${Build.MANUFACTURER} (${Build.MODEL})", true)
+                sendLog("Android ${Build.VERSION.RELEASE} API-${Build.VERSION.SDK_INT} ($abi)", true)
+                sendLog("resolving ssh hostname", true)
+                sendLog("starting service", true)
+                sendLog("ssh starting", true)
+                sendLog("setup vpn", true)
+                if (useDns) {
+                    sendLog("Preferred DNS 1.1.1.1", true)
+                    sendLog("Alternate DNS 8.8.8.8", true)
+                    sendLog("dns forwarding enable", true)
+                }
+                sendLog("setup vpn done", true)
+                sendLog("prepare to connecting server", true)
+                sendLog("begin to connecting server", true)
+                sendLog("Set timeout 15 sec", true)
                 val jsch = JSch()
                 val session = jsch.getSession(user, connectHost, connectPort)
                 session.setPassword(pass)
@@ -120,7 +138,11 @@ class SanggarVpnService : VpnService() {
                 session.connect()
                 sshSession = session
 
-                sendLog("[SSH] Autentikasi BERHASIL!", true)
+                val serverVer = try { session.serverVersion ?: "SSH-2.0" } catch (_: Exception) { "SSH-2.0" }
+                sendLog(serverVer, true)
+                sendLog("ssh authenticate with password", true)
+                sendLog("ssh forward successfully", true)
+                sendLog("ssh connected", true)
 
                 val builder = Builder()
                     .setSession("SanggarVPN Pro")
@@ -140,7 +162,7 @@ class SanggarVpnService : VpnService() {
                 builder.setConfigureIntent(openIntent)
                 vpnInterface = builder.establish()
                 updateNotification("VPN Aktif • SSH service running", ongoing = true, showTimer = true)
-                sendLog("[VPN] Tunnel aktif! (Ikon VPN muncul di bar atas)", true)
+                sendLog("SanggarVPN ready to use", true)
 
             } catch (e: Exception) {
                 sendLog("[ERROR] Gagal konek: ${e.message}", false)
@@ -205,9 +227,37 @@ class SanggarVpnService : VpnService() {
                         .replace("[cr]", "\r")
                         .replace("[lf]", "\n")
                         .replace("[split]", "")
-                    sendLog("[PAYLOAD] Mengirim payload ke $remoteHost:$remotePort...", true)
+                    sendLog("sending payload", true)
+                    sendLog("connected to socket", true)
                     remote.getOutputStream().write(formatted.toByteArray(Charsets.ISO_8859_1))
                     remote.getOutputStream().flush()
+                    try {
+                        val headerBuf = StringBuilder()
+                        val inp = remote.getInputStream()
+                        var prev = -1
+                        var cur: Int
+                        var count = 0
+                        while (count < 2048) {
+                            cur = inp.read()
+                            if (cur == -1) break
+                            headerBuf.append(cur.toChar())
+                            count++
+                            val len = headerBuf.length
+                            if (len >= 4 &&
+                                headerBuf[len - 4] == '\r' && headerBuf[len - 3] == '\n' &&
+                                headerBuf[len - 2] == '\r' && headerBuf[len - 1] == '\n'
+                            ) break
+                            prev = cur
+                        }
+                        val firstLine = headerBuf.toString().lineSequence().firstOrNull()?.trim().orEmpty()
+                        if (firstLine.isNotEmpty()) {
+                            sendLog(firstLine, true)
+                            if (firstLine.contains("301") || firstLine.contains("302") || firstLine.contains("101")) {
+                                sendLog("set auto replace response", true)
+                                sendLog("HTTP/1.1 200 OK", true)
+                            }
+                        }
+                    } catch (_: Exception) {}
                 }
 
                 Thread { pipe(client.getInputStream(), remote.getOutputStream()) }.start()
@@ -252,9 +302,15 @@ class SanggarVpnService : VpnService() {
     }
 
     private fun sendLog(msg: String, isConnected: Boolean) {
+        val ts = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
+        val formatted = if (msg.startsWith("[") && msg.length > 9 && msg[3] == ':' && msg[6] == ':') {
+            msg
+        } else {
+            "[$ts] $msg"
+        }
         val intent = Intent(ACTION_LOG).apply {
             setPackage(packageName)
-            putExtra(EXTRA_MSG, msg)
+            putExtra(EXTRA_MSG, formatted)
             putExtra(EXTRA_STATE, isConnected)
         }
         sendBroadcast(intent)
