@@ -488,12 +488,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startVpnService() {
+        val prefs = getSharedPreferences("sanggar_prefs", MODE_PRIVATE)
         val intent = Intent(this, SanggarVpnService::class.java).apply {
             action = SanggarVpnService.ACTION_CONNECT
             putExtra("host", pendingHost)
             putExtra("port", pendingPort)
             putExtra("user", pendingUser)
             putExtra("pass", pendingPass)
+            putExtra("use_payload", cbPayload.isChecked)
+            putExtra("payload", prefs.getString("payload_key", "") ?: "")
+            putExtra("remote_proxy", prefs.getString("proxy_key", "") ?: "")
+            putExtra("enhanced", cbEnhanced.isChecked)
+            putExtra("dns", cbDns.isChecked)
+            putExtra("ssl", cbSsl.isChecked)
+            putExtra("sni", prefs.getString("sni_key", "") ?: "")
+            putExtra("v2ray", cbV2ray.isChecked)
+            putExtra("v2ray_raw", prefs.getString("v2ray_raw", "") ?: "")
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)

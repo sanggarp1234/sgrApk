@@ -9,13 +9,23 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.Session
+import java.io.InputStream
+import java.io.OutputStream
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
 import java.util.Properties
+import javax.net.ssl.SNIHostName
+import javax.net.ssl.SSLParameters
+import javax.net.ssl.SSLSocket
+import javax.net.ssl.SSLSocketFactory
 
 class SanggarVpnService : VpnService() {
 
     private var vpnInterface: ParcelFileDescriptor? = null
     private var sshSession: Session? = null
     private var workerThread: Thread? = null
+    private var localProxyServer: ServerSocket? = null
 
     companion object {
         const val ACTION_CONNECT = "com.sanggar.vpn.CONNECT"
@@ -36,38 +46,88 @@ class SanggarVpnService : VpnService() {
                 val port = intent.getIntExtra("port", 22)
                 val user = intent.getStringExtra("user") ?: ""
                 val pass = intent.getStringExtra("pass") ?: ""
+                val usePayload = intent.getBooleanExtra("use_payload", false)
+                val payload = intent.getStringExtra("payload") ?: ""
+                val remoteProxy = intent.getStringExtra("remote_proxy") ?: ""
+                val enhanced = intent.getBooleanExtra("enhanced", false)
+                val useDns = intent.getBooleanExtra("dns", true)
+                val useSsl = intent.getBooleanExtra("ssl", false)
+                val sni = intent.getStringExtra("sni") ?: ""
+                val useV2ray = intent.getBooleanExtra("v2ray", false)
+                val v2rayRaw = intent.getStringExtra("v2ray_raw") ?: ""
+
                 startForeground(1, createNotification("Menghubungkan ke $host:$port..."))
-                startTunnel(host, port, user, pass)
+                startTunnel(
+                    host, port, user, pass,
+                    usePayload, payload, remoteProxy,
+                    enhanced, useDns, useSsl, sni,
+                    useV2ray, v2rayRaw
+                )
             }
         }
         return START_NOT_STICKY
     }
 
-    private fun startTunnel(host: String, port: Int, user: String, pass: String) {
+    private fun startTunnel(
+        host: String, port: Int, user: String, pass: String,
+        usePayload: Boolean, payload: String, remoteProxy: String,
+        enhanced: Boolean, useDns: Boolean, useSsl: Boolean, sni: String,
+        useV2ray: Boolean, v2rayRaw: String
+    ) {
         stopTunnel()
         workerThread = Thread {
             try {
-                sendLog("[SSH] Menghubungkan ke $host:$port sebagai $user...", true)
+                if (useV2ray) {
+                    sendLog("[V2RAY] Membaca konfigurasi V2Ray...", true)
+                    if (v2rayRaw.isBlank()) {
+                        sendLog("[V2RAY] ERROR: Akun V2Ray belum diisi di menu V2ray Settings.", false)
+                        stopSelf()
+                        return@Thread
+                    }
+                    sendLog("[V2RAY] Config siap, tetapi core libv2ray/xray (.aar) belum terpasang di APK.", false)
+                    sendLog("[V2RAY] Tambahkan libv2ray.aar di app/libs/ untuk mengaktifkan koneksi V2Ray asli.", false)
+                    stopSelf()
+                    return@Thread
+                }
 
+                var connectHost = host
+                var connectPort = port
+
+                if (usePayload || useSsl) {
+                    val relayPort = startLocalRelay(host, port, usePayload, payload, remoteProxy, useSsl, sni)
+                    connectHost = "127.0.0.1"
+                    connectPort = relayPort
+                }
+
+                sendLog("[SSH] Menghubungkan ke $host:$port sebagai $user...", true)
                 val jsch = JSch()
-                val session = jsch.getSession(user, host, port)
+                val session = jsch.getSession(user, connectHost, connectPort)
                 session.setPassword(pass)
 
                 val config = Properties()
                 config["StrictHostKeyChecking"] = "no"
+                if (enhanced) {
+                    config["Compression"] = "yes"
+                    session.setServerAliveInterval(15000)
+                    session.setServerAliveCountMax(3)
+                    sendLog("[SSH] Mode Ditingkatkan (Enhanced) aktif.", true)
+                }
                 session.setConfig(config)
-                session.timeout = 10000
+                session.timeout = 15000
                 session.connect()
                 sshSession = session
 
                 sendLog("[SSH] Autentikasi BERHASIL!", true)
 
-                // Bangun antarmuka TUN (VPN) Android
                 val builder = Builder()
-                    .setSession("Sanggar Premium")
+                    .setSession("SanggarVPN Pro")
                     .addAddress("10.0.0.2", 24)
-                    .addDnsServer("8.8.8.8")
                     .addRoute("0.0.0.0", 0)
+                if (useDns) {
+                    builder.addDnsServer("8.8.8.8")
+                    builder.addDnsServer("1.1.1.1")
+                    sendLog("[DNS] DNS aktif: 8.8.8.8 / 1.1.1.1", true)
+                }
 
                 vpnInterface = builder.establish()
                 sendLog("[VPN] Tunnel aktif! (Ikon kunci muncul)", true)
@@ -81,15 +141,93 @@ class SanggarVpnService : VpnService() {
         workerThread?.start()
     }
 
+    private fun startLocalRelay(
+        targetHost: String, targetPort: Int,
+        usePayload: Boolean, payload: String, remoteProxy: String,
+        useSsl: Boolean, sni: String
+    ): Int {
+        val server = ServerSocket(0)
+        localProxyServer = server
+        val localPort = server.localPort
+
+        Thread {
+            try {
+                val client = server.accept()
+                var remoteHost = targetHost
+                var remotePort = targetPort
+
+                if (usePayload && remoteProxy.contains(":")) {
+                    val parts = remoteProxy.trim().split(":")
+                    remoteHost = parts[0].trim()
+                    remotePort = parts[1].trim().toIntOrNull() ?: targetPort
+                }
+
+                val remote: Socket = if (useSsl) {
+                    val sniHost = sni.trim().ifBlank { targetHost }
+                    sendLog("[SSL] Membuka koneksi TLS dengan SNI: $sniHost", true)
+                    val raw = Socket()
+                    protect(raw)
+                    raw.connect(InetSocketAddress(remoteHost, remotePort), 10000)
+                    val sf = SSLSocketFactory.getDefault() as SSLSocketFactory
+                    val sslSocket = sf.createSocket(raw, sniHost, remotePort, true) as SSLSocket
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                        val params = SSLParameters()
+                        params.serverNames = listOf(SNIHostName(sniHost))
+                        sslSocket.sslParameters = params
+                    }
+                    sslSocket.startHandshake()
+                    sendLog("[SSL] Handshake TLS berhasil!", true)
+                    sslSocket
+                } else {
+                    val s = Socket()
+                    protect(s)
+                    s.connect(InetSocketAddress(remoteHost, remotePort), 10000)
+                    s
+                }
+
+                if (usePayload && payload.isNotBlank()) {
+                    val formatted = payload
+                        .replace("[host]", targetHost)
+                        .replace("[port]", targetPort.toString())
+                        .replace("[host_port]", "$targetHost:$targetPort")
+                        .replace("[protocol]", "HTTP/1.1")
+                        .replace("[crlf]", "
+")
+                        .replace("[cr]", "")
+                        .replace("[lf]", "
+")
+                        .replace("[split]", "")
+                    sendLog("[PAYLOAD] Mengirim payload ke $remoteHost:$remotePort...", true)
+                    remote.getOutputStream().write(formatted.toByteArray(Charsets.ISO_8859_1))
+                    remote.getOutputStream().flush()
+                }
+
+                Thread { pipe(client.getInputStream(), remote.getOutputStream()) }.start()
+                pipe(remote.getInputStream(), client.getOutputStream())
+            } catch (e: Exception) {
+                sendLog("[RELAY] Error: ${e.message}", false)
+            }
+        }.start()
+
+        return localPort
+    }
+
+    private fun pipe(input: InputStream, output: OutputStream) {
+        try {
+            val buf = ByteArray(8192)
+            while (true) {
+                val n = input.read(buf)
+                if (n <= 0) break
+                output.write(buf, 0, n)
+                output.flush()
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun stopTunnel() {
-        try {
-            sshSession?.disconnect()
-            sshSession = null
-        } catch (_: Exception) {}
-        try {
-            vpnInterface?.close()
-            vpnInterface = null
-        } catch (_: Exception) {}
+        try { localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
+        try { sshSession?.disconnect(); sshSession = null } catch (_: Exception) {}
+        try { vpnInterface?.close(); vpnInterface = null } catch (_: Exception) {}
         workerThread?.interrupt()
         workerThread = null
         sendLog("[INFO] Tunnel dihentikan.", false)
@@ -113,14 +251,14 @@ class SanggarVpnService : VpnService() {
         }
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             Notification.Builder(this, channelId)
-                .setContentTitle("Sanggar Premium")
+                .setContentTitle("SanggarVPN Pro")
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .build()
         } else {
             @Suppress("DEPRECATION")
             Notification.Builder(this)
-                .setContentTitle("Sanggar Premium")
+                .setContentTitle("SanggarVPN Pro")
                 .setContentText(text)
                 .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .build()
