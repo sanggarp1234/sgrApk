@@ -128,6 +128,9 @@ class MainActivity : AppCompatActivity() {
         etAccount = findViewById(R.id.etAccount)
         btnConnect = findViewById(R.id.btnConnect)
         tvLog = findViewById(R.id.tvLogOutput)
+        findViewById<android.widget.ImageButton>(R.id.btnClearLog)?.setOnClickListener {
+            tvLog.text = "[SIAP] Log dibersihkan.\n"
+        }
         tvNoteTitle = findViewById(R.id.tvConfigNoteTitle)
         tvNote = findViewById(R.id.tvConfigNote)
 
