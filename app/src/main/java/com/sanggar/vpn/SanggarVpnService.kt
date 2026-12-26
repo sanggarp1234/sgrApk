@@ -680,9 +680,9 @@ class SanggarVpnService : VpnService() {
     private fun verifyLocalSocks5WithRetry(
         host: String = "127.0.0.1",
         port: Int = hevForwardPort,
-        attempts: Int = 4,
-        initialDelayMs: Long = 350L,
-        retryDelayMs: Long = 400L,
+        attempts: Int = 6,
+        initialDelayMs: Long = 800L,
+        retryDelayMs: Long = 500L,
         timeoutMs: Int = 1500,
         onLog: (String) -> Unit
     ): Boolean {
@@ -710,10 +710,11 @@ class SanggarVpnService : VpnService() {
                 }
             } catch (e: Exception) {
                 android.util.Log.d("SanggarVpn", "SOCKS5 probe #$i gagal: ${e.javaClass.simpleName}: ${e.message}")
+                val detail = e.message?.take(60)?.let { ": $it" } ?: ""
                 lastReason = when (e) {
-                    is java.net.SocketException -> "reset/ditolak sementara"
-                    is java.net.SocketTimeoutException -> "timeout"
-                    else -> "belum siap"
+                    is java.net.SocketException -> "${e.javaClass.simpleName}$detail"
+                    is java.net.SocketTimeoutException -> "timeout$detail"
+                    else -> "belum siap (${e.javaClass.simpleName}$detail)"
                 }
             }
 
