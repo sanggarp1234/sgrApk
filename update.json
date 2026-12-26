@@ -1,6 +1,6 @@
 {
-  "versionCode": 2,
-  "versionName": "1.1",
-  "changelog": "Perbaikan swipe 2 arah SSH <-> LOG, notifikasi VPN aktif + ikon laba-laba, fix VPN nyangkut saat disconnect, dan optimasi mode Enhanced.",
-  "apkUrl": "https://github.com/sanggarp1234/sgrApk/releases/download/v1.1/SanggarVPN-Pro-v1.1.apk"
+  "version_code": 2,
+  "version_name": "1.2",
+  "apk_url": "https://github.com/sanggarp1234/sgrApk/releases/download/v1.2/SanggarVPN-Pro-v1.2.apk",
+  "changelog": "- Ikon VPN putih di status bar\n- Tombol Clear Log (ikon tong sampah putih)\n- Teks log 'ready to use' berwarna kuning"
 }
