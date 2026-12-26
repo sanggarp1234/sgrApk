@@ -30,6 +30,9 @@ class SanggarVpnService : VpnService() {
     private var sshSession: Session? = null
     private var workerThread: Thread? = null
     private var localProxyServer: ServerSocket? = null
+    private var socksServer: ServerSocket? = null
+    private var tunProcess: Process? = null
+    private val socksPort = 10808
 
     companion object {
         const val ACTION_CONNECT = "com.sanggar.vpn.CONNECT"
@@ -158,6 +161,7 @@ class SanggarVpnService : VpnService() {
                 val serverVer = try { session.serverVersion ?: "SSH-2.0" } catch (_: Exception) { "SSH-2.0" }
                 sendLog(serverVer, true)
                 sendLog("ssh authenticate with password", true)
+                startSocks5OverSsh(session)
                 sendLog("ssh forward successfully", true)
                 sendLog("ssh connected", true)
 
@@ -178,6 +182,7 @@ class SanggarVpnService : VpnService() {
                 )
                 builder.setConfigureIntent(openIntent)
                 vpnInterface = builder.establish()
+                vpnInterface?.let { startHevTunnel(it.fd) }
                 updateNotification("VPN Aktif • SSH service running", ongoing = true, showTimer = true)
                 sendLog("SanggarVPN ready to use", true)
 
@@ -320,7 +325,9 @@ class SanggarVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
-        try { localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
+        try { try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
+        try { socksServer?.close(); socksServer = null } catch (_: Exception) {}
+        localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
         try { sshSession?.disconnect(); sshSession = null } catch (_: Exception) {}
         try { vpnInterface?.close(); vpnInterface = null } catch (_: Exception) {}
         workerThread?.interrupt()
@@ -404,4 +411,97 @@ class SanggarVpnService : VpnService() {
         stopTunnel()
         super.onDestroy()
     }
+
+    private fun startSocks5OverSsh(session: Session) {
+        Thread {
+            try {
+                val ss = ServerSocket()
+                ss.reuseAddress = true
+                ss.bind(InetSocketAddress("127.0.0.1", socksPort))
+                socksServer = ss
+                sendLog("[SOCKS5] Lokal aktif di 127.0.0.1:$socksPort", true)
+                while (!ss.isClosed) {
+                    val client = ss.accept()
+                    Thread {
+                        handleSocks5Client(client, session)
+                    }.start()
+                }
+            } catch (_: Exception) {}
+        }.start()
+    }
+
+    private fun handleSocks5Client(client: Socket, session: Session) {
+        try {
+            val ins = client.getInputStream()
+            val outs = client.getOutputStream()
+            val ver = ins.read()
+            val nMethods = ins.read()
+            if (ver != 5 || nMethods < 0) { client.close(); return }
+            ins.skip(nMethods.toLong())
+            outs.write(byteArrayOf(0x05, 0x00))
+            outs.flush()
+
+            val hdr = ByteArray(4)
+            if (ins.read(hdr) != 4 || hdr[1].toInt() != 1) { client.close(); return }
+            val destHost = when (hdr[3].toInt()) {
+                1 -> {
+                    val ip = ByteArray(4); ins.read(ip)
+                    "${ip[0].toInt() and 0xFF}.${ip[1].toInt() and 0xFF}.${ip[2].toInt() and 0xFF}.${ip[3].toInt() and 0xFF}"
+                }
+                3 -> {
+                    val len = ins.read()
+                    val domain = ByteArray(len); ins.read(domain)
+                    String(domain)
+                }
+                else -> { client.close(); return }
+            }
+            val p1 = ins.read()
+            val p2 = ins.read()
+            val destPort = (p1 shl 8) or p2
+
+            val ch = session.openChannel("direct-tcpip") as com.jcraft.jsch.ChannelDirectTCPIP
+            ch.setHost(destHost)
+            ch.setPort(destPort)
+            val chIn = ch.inputStream
+            val chOut = ch.outputStream
+            ch.connect(10000)
+
+            outs.write(byteArrayOf(0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0))
+            outs.flush()
+
+            val t1 = Thread { try { chIn.copyTo(outs) } catch (_: Exception) {} }
+            t1.start()
+            try { ins.copyTo(chOut) } catch (_: Exception) {}
+            t1.join(1000)
+            ch.disconnect()
+            client.close()
+        } catch (_: Exception) {
+            try { client.close() } catch (_: Exception) {}
+        }
+    }
+
+    private fun startHevTunnel(fd: Int) {
+        try {
+            val cfg = java.io.File(cacheDir, "hev-tunnel.yaml")
+            cfg.writeText("""
+tunnel:
+  mtu: 1500
+  ipv4: 10.0.0.2
+socks5:
+  port: $socksPort
+  address: 127.0.0.1
+  udp: tcp
+misc:
+  log-level: warn
+""".trimIndent())
+            val bin = java.io.File(applicationInfo.nativeLibraryDir, "libhev-socks5-tunnel.so")
+            val pb = ProcessBuilder(bin.absolutePath, cfg.absolutePath, "--tun-fd", fd.toString())
+            pb.redirectErrorStream(true)
+            tunProcess = pb.start()
+            sendLog("[TUN] hev-socks5-tunnel berjalan (FD=$fd -> 127.0.0.1:$socksPort)", true)
+        } catch (e: Exception) {
+            sendLog("[TUN] ERROR: ${e.message}", false)
+        }
+    }
+
 }
