@@ -558,27 +558,6 @@ class SanggarVpnService : VpnService() {
     }
 
 
-    private fun testSocks5Forward(port: Int): String {
-        val host = "api.ipify.org"
-        var phase = "LOCAL_CONNECT"
-
-        return try {
-            Socket().use { socket ->
-                socket.connect(InetSocketAddress("127.0.0.1", port), 3000)
-                socket.soTimeout = 8000
-
-                val input = java.io.DataInputStream(socket.getInputStream())
-                val output = java.io.DataOutputStream(socket.getOutputStream())
-
-                phase = "SOCKS5_HANDSHAKE"
-                output.write(byteArrayOf(0x05, 0x01, 0x00))
-                output.flush()
-
-                val version = input.readUnsignedByte()
-                val method = input.readUnsignedByte()
-                if (version != 5 || method != 0) {
-                    return "HANDSHAKE FAILED: version=$version method=$method"
-                }
 
                 phase = "SOCKS5_CONNECT"
                 val hostBytes = host.toByteArray(Charsets.US_ASCII)
