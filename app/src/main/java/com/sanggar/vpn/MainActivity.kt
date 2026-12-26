@@ -752,4 +752,51 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun checkAppUpdate() {
+        Toast.makeText(this, "Mengecek update dari Sanggar...", Toast.LENGTH_SHORT).show()
+        Thread {
+            try {
+                val url = java.net.URL("https://raw.githubusercontent.com/sanggarp1234/sgrApk/main/update.json")
+                val conn = url.openConnection() as java.net.HttpURLConnection
+                conn.connectTimeout = 8000
+                conn.readTimeout = 8000
+                val text = conn.inputStream.bufferedReader().use { it.readText() }
+                conn.disconnect()
+
+                val json = org.json.JSONObject(text)
+                val latestCode = json.optInt("version_code", 0)
+                val latestName = json.optString("version_name", "")
+                val apkUrl = json.optString("apk_url", "").trim()
+                val changelog = json.optString("changelog", "Perbaikan dan peningkatan performa.")
+
+                val pInfo = packageManager.getPackageInfo(packageName, 0)
+                val currentCode = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                    pInfo.longVersionCode.toInt()
+                } else {
+                    @Suppress("DEPRECATION")
+                    pInfo.versionCode
+                }
+
+                runOnUiThread {
+                    if (latestCode > currentCode && apkUrl.isNotEmpty()) {
+                        AlertDialog.Builder(this)
+                            .setTitle("Update Tersedia v$latestName")
+                            .setMessage("Ada versi terbaru dari SanggarVPN:\n\n$changelog\n\nMau download sekarang?")
+                            .setPositiveButton("Download") { _, _ ->
+                                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(apkUrl)))
+                            }
+                            .setNegativeButton("Nanti", null)
+                            .show()
+                    } else {
+                        Toast.makeText(this, "Belum ada update dari Sanggar", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(this, "Gagal mengecek update, periksa koneksi internet", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }.start()
+    }
 }

@@ -12,6 +12,10 @@
     <item
         android:id="@+id/nav_lock_4g"
         android:title="Lock 4G (LTE Only)" />
+    <item
+        android:id="@+id/nav_update"
+        android:title="Update Aplikasi" />
+
 
     <item
         android:id="@+id/nav_about"
