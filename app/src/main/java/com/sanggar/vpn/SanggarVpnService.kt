@@ -523,6 +523,19 @@ class SanggarVpnService : VpnService() {
             sendLog("[TUN] HevTun JNI dijalankan (FD=$fd -> 127.0.0.1:$socksPort)", true)
             Thread {
                 try {
+                    var ready = false
+                    for (i in 0..20) {
+                        try {
+                            java.net.Socket().use { probe ->
+                                probe.connect(java.net.InetSocketAddress("127.0.0.1", socksPort), 200)
+                                ready = true
+                            }
+                            if (ready) break
+                        } catch (_: Exception) {
+                            Thread.sleep(150)
+                        }
+                    }
+                    if (!ready) sendLog("[TUN] Warning: SOCKS5 127.0.0.1:$socksPort belum merespons", true)
                     val code = HevTun.startNative(cfgFile.absolutePath, fd)
                     sendLog("[TUN] HevTun JNI return code=$code", true)
                 } catch (e: Throwable) {

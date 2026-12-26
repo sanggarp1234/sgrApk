@@ -18,10 +18,24 @@ static int ensure_loaded(void) {
         __android_log_print(ANDROID_LOG_ERROR, TAG, "dlopen failed: %s", dlerror());
         return 0;
     }
-    g_main = (fn_main_from_file)dlsym(g_lib, "hev_socks5_tunnel_main_from_file");
-    g_quit = (fn_quit)dlsym(g_lib, "hev_socks5_tunnel_quit");
-    if (!g_main || !g_quit) {
-        __android_log_print(ANDROID_LOG_ERROR, TAG, "dlsym failed: %s", dlerror());
+    const char *main_syms[] = {
+        "hev_socks5_tunnel_main_from_file",
+        "hev_socks5_tunnel_main_from_str",
+        "run_hev_socks5_tunnel"
+    };
+    for (int i = 0; i < 3 && !g_main; i++) {
+        g_main = (fn_main_from_file)dlsym(g_lib, main_syms[i]);
+        if (g_main) __android_log_print(ANDROID_LOG_INFO, TAG, "resolved main: %s", main_syms[i]);
+    }
+    const char *quit_syms[] = {
+        "hev_socks5_tunnel_quit",
+        "stop_hev_socks5_tunnel"
+    };
+    for (int i = 0; i < 2 && !g_quit; i++) {
+        g_quit = (fn_quit)dlsym(g_lib, quit_syms[i]);
+    }
+    if (!g_main) {
+        __android_log_print(ANDROID_LOG_ERROR, TAG, "dlsym main failed: %s", dlerror());
         return 0;
     }
     return 1;
