@@ -191,11 +191,9 @@ class SanggarVpnService : VpnService() {
                         .replace("[port]", targetPort.toString())
                         .replace("[host_port]", "$targetHost:$targetPort")
                         .replace("[protocol]", "HTTP/1.1")
-                        .replace("[crlf]", "
-")
-                        .replace("[cr]", "")
-                        .replace("[lf]", "
-")
+                        .replace("[crlf]", "\r\n")
+                        .replace("[cr]", "\r")
+                        .replace("[lf]", "\n")
                         .replace("[split]", "")
                     sendLog("[PAYLOAD] Mengirim payload ke $remoteHost:$remotePort...", true)
                     remote.getOutputStream().write(formatted.toByteArray(Charsets.ISO_8859_1))
