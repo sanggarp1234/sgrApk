@@ -581,7 +581,7 @@ class SanggarVpnService : VpnService() {
                         statsRunning.set(false)
                         statsThread.interrupt()
                     }
-                    sendLog("[TUN] HevTun JNI return code=$code (loop native selesai; cek logcat/JNI jika reset)", true)
+                    sendLog("[TUN] HevTun JNI return code=$code (cek socks5 lokal 127.0.0.1:$socksPort jika reset)", true)
                 } catch (e: Throwable) {
                     sendLog("[TUN] HevTun JNI ERROR: ${e.message}", true)
                 }
