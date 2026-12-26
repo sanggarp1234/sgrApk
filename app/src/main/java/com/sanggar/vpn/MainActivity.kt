@@ -93,7 +93,14 @@ class MainActivity : AppCompatActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val msg = intent?.getStringExtra(SanggarVpnService.EXTRA_MSG) ?: return
             val state = intent.getBooleanExtra(SanggarVpnService.EXTRA_STATE, false)
-            tvLog.append("\n$msg")
+            val line = "\n$msg"
+            if (line.contains("ready to use", ignoreCase = true)) {
+                val sp = SpannableString(line)
+                sp.setSpan(ForegroundColorSpan(Color.parseColor("#FFD600")), 0, line.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                tvLog.append(sp)
+            } else {
+                tvLog.append(line)
+            }
             connected = state
             btnConnect.text = if (connected) "■  PUTUSKAN" else "⚡  HUBUNGKAN"
         }
