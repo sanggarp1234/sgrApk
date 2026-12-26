@@ -537,7 +537,7 @@ class SanggarVpnService : VpnService() {
                     }
                     if (!ready) sendLog("[TUN] Warning: SOCKS5 127.0.0.1:$socksPort belum merespons", true)
                     val code = HevTun.startNative(cfgFile.absolutePath, fd)
-                    sendLog("[TUN] HevTun JNI return code=$code", true)
+                    sendLog("[TUN] HevTun JNI return code=$code (tunnel berhenti!)", true)
                 } catch (e: Throwable) {
                     sendLog("[TUN] HevTun JNI ERROR: ${e.message}", true)
                 }

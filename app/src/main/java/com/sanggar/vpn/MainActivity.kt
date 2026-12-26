@@ -523,7 +523,7 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {
-            setCheckboxesEnabled(false)
+            lockAllControls(true)
         startService(intent)
         }
     }
@@ -852,6 +852,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    
+    private fun lockAllControls(locked: Boolean) {
+        isTunnelActive = locked
+        val allow = !locked
+        listOf(cbPayload, cbEnhanced, cbDns, cbSsl, cbSlowDns, cbV2ray).forEach { cb ->
+            cb.isEnabled = allow
+            cb.isClickable = allow
+            cb.isFocusable = allow
+            cb.alpha = if (allow) 1.0f else 0.45f
+        }
     }
 
     private fun setCheckboxesEnabled(enabled: Boolean) {
