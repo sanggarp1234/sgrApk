@@ -527,6 +527,74 @@ class SanggarVpnService : VpnService() {
         }
     }
 
+
+    private fun testSocks5Forward(port: Int): String {
+        val host = "api.ipify.org"
+        return try {
+            Socket().use { socket ->
+                socket.connect(InetSocketAddress("127.0.0.1", port), 3000)
+                socket.soTimeout = 8000
+
+                val input = java.io.DataInputStream(socket.getInputStream())
+                val output = java.io.DataOutputStream(socket.getOutputStream())
+
+                // SOCKS5 handshake
+                output.write(byteArrayOf(0x05, 0x01, 0x00))
+                output.flush()
+
+                val version = input.readUnsignedByte()
+                val method = input.readUnsignedByte()
+                if (version != 5 || method != 0) {
+                    return "HANDSHAKE FAILED: version=$version method=$method"
+                }
+
+                // SOCKS5 CONNECT api.ipify.org:443
+                val hostBytes = host.toByteArray(Charsets.US_ASCII)
+                output.write(byteArrayOf(0x05, 0x01, 0x00, 0x03, hostBytes.size.toByte()))
+                output.write(hostBytes)
+                output.write(byteArrayOf(0x01, 0xBB.toByte()))
+                output.flush()
+
+                val replyVersion = input.readUnsignedByte()
+                val replyCode = input.readUnsignedByte()
+                input.readUnsignedByte()
+                val addressType = input.readUnsignedByte()
+
+                when (addressType) {
+                    1 -> input.readFully(ByteArray(4))
+                    3 -> input.readFully(ByteArray(input.readUnsignedByte()))
+                    4 -> input.readFully(ByteArray(16))
+                    else -> return "CONNECT FAILED: address type=$addressType"
+                }
+                input.readFully(ByteArray(2))
+
+                if (replyVersion != 5 || replyCode != 0) {
+                    return "CONNECT FAILED: reply=$replyCode"
+                }
+
+                // TLS + HTTP test
+                val factory = SSLSocketFactory.getDefault() as SSLSocketFactory
+                val tls = factory.createSocket(socket, host, 443, true) as SSLSocket
+                tls.soTimeout = 8000
+                tls.startHandshake()
+
+                val request =
+                    "GET / HTTP/1.1\r\nHost: $host\r\nConnection: close\r\n\r\n"
+                tls.outputStream.write(request.toByteArray(Charsets.US_ASCII))
+                tls.outputStream.flush()
+
+                val status = java.io.BufferedReader(
+                    java.io.InputStreamReader(tls.inputStream, Charsets.US_ASCII)
+                ).readLine() ?: "NO HTTP RESPONSE"
+
+                tls.close()
+                status
+            }
+        } catch (e: Exception) {
+            "FAILED: ${e.javaClass.simpleName}: ${e.message ?: "no detail"}"
+        }
+    }
+
     private fun startHevTunnel(fd: Int) {
         try {
             val cfgFile = java.io.File(cacheDir, "hev_tunnel.yml")
@@ -559,6 +627,8 @@ class SanggarVpnService : VpnService() {
                         }
                     }
                     if (!ready) sendLog("[TUN] Warning: Forward 127.0.0.1:$hevForwardPort belum merespons", false)
+                    val socksTest = testSocks5Forward(hevForwardPort)
+                    sendLog("[SOCKS5 TEST] $socksTest", true)
                     val statsRunning = java.util.concurrent.atomic.AtomicBoolean(true)
                     val statsThread = Thread {
                         var lastTx = -1L
