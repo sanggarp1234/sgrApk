@@ -241,6 +241,24 @@ class SanggarVpnService : VpnService() {
         workerThread?.start()
     }
 
+    private fun parseHostPort(raw: String): Pair<String, Int>? {
+        val s = raw.trim()
+        if (s.isEmpty()) return null
+        return if (s.startsWith("[")) {
+            val endIdx = s.indexOf("]:")
+            if (endIdx == -1) return null
+            val h = s.substring(1, endIdx)
+            val p = s.substring(endIdx + 2).toIntOrNull() ?: return null
+            h to p
+        } else {
+            val idx = s.lastIndexOf(":")
+            if (idx <= 0) return null
+            val h = s.substring(0, idx).trim()
+            val p = s.substring(idx + 1).trim().toIntOrNull() ?: return null
+            if (h.isEmpty()) null else h to p
+        }
+    }
+
     private fun startLocalRelay(
         targetHost: String, targetPort: Int,
         usePayload: Boolean, payload: String, remoteProxy: String,
@@ -256,8 +274,10 @@ class SanggarVpnService : VpnService() {
                 var remoteHost = targetHost
                 var remotePort = targetPort
 
-                if (usePayload && remoteProxy.contains(":")) {
-                    val parts = remoteProxy.trim().split(":")
+                val trimmedProxy = remoteProxy.trim()
+                val proxyParts: Pair<String, Int>? = parseHostPort(trimmedProxy)
+                if (usePayload && proxyParts != null) {
+                    val parts = listOf(proxyParts.first, proxyParts.second.toString())
                     remoteHost = parts[0].trim()
                     remotePort = parts[1].trim().toIntOrNull() ?: targetPort
                 }
