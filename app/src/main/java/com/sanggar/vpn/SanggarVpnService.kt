@@ -94,7 +94,18 @@ class SanggarVpnService : VpnService() {
                     }
                     try {
                         val libCls = Class.forName("libv2ray.Libv2ray")
-                        val newCtrl = libCls.getMethod("newV2RayPoint", Any::class.java)
+                        val cbCls = Class.forName("libv2ray.CoreCallbackHandler")
+                        val cb = java.lang.reflect.Proxy.newProxyInstance(
+                            cbCls.classLoader, arrayOf(cbCls)
+                        ) { _, method, args ->
+                            when (method.name) {
+                                "onEmitStatus" -> { sendLog("[V2RAY] ${args?.getOrNull(1)}", true); 0L }
+                                "startup", "shutdown" -> 0L
+                                else -> 0L
+                            }
+                        }
+                        val coreCtrl = libCls.getMethod("newCoreController", cbCls).invoke(null, cb)
+                        sendLog("[V2RAY] CoreController siap: $coreCtrl", true)
                         sendLog("[V2RAY] Core libv2ray terdeteksi! Menjalankan tunnel...", true)
                         val builder = Builder()
                             .setSession("SanggarVPN Pro (V2Ray)")
@@ -482,23 +493,26 @@ class SanggarVpnService : VpnService() {
 
     private fun startHevTunnel(fd: Int) {
         try {
-            val cfg = java.io.File(cacheDir, "hev-tunnel.yaml")
-            cfg.writeText("""
-tunnel:
-  mtu: 1500
-  ipv4: 10.0.0.2
-socks5:
-  port: $socksPort
-  address: 127.0.0.1
-  udp: tcp
-misc:
-  log-level: warn
-""".trimIndent())
-            val bin = java.io.File(applicationInfo.nativeLibraryDir, "libhev-socks5-tunnel.so")
-            val pb = ProcessBuilder(bin.absolutePath, cfg.absolutePath, "--tun-fd", fd.toString())
+            val bin = java.io.File(applicationInfo.nativeLibraryDir, "libtun2socks.so")
+            val pb = ProcessBuilder(
+                bin.absolutePath,
+                "-device", "fd://$fd",
+                "-proxy", "socks5://127.0.0.1:$socksPort",
+                "-loglevel", "info"
+            )
             pb.redirectErrorStream(true)
-            tunProcess = pb.start()
-            sendLog("[TUN] hev-socks5-tunnel berjalan (FD=$fd -> 127.0.0.1:$socksPort)", true)
+            val proc = pb.start()
+            tunProcess = proc
+            sendLog("[TUN] tun2socks dijalankan (FD=$fd -> 127.0.0.1:$socksPort)", true)
+            Thread {
+                try {
+                    proc.inputStream.bufferedReader().forEachLine { line ->
+                        if (line.isNotBlank()) sendLog("[TUN] $line", true)
+                    }
+                    val code = proc.waitFor()
+                    sendLog("[TUN] tun2socks berhenti (exit=$code)", code == 0)
+                } catch (_: Exception) {}
+            }.start()
         } catch (e: Exception) {
             sendLog("[TUN] ERROR: ${e.message}", false)
         }
