@@ -501,6 +501,11 @@ class SanggarVpnService : VpnService() {
                 "--loglevel", "info"
             )
             pb.redirectErrorStream(true)
+            try {
+                vpnInterface?.fileDescriptor?.let { pfd ->
+                    android.system.Os.fcntlInt(pfd, android.system.OsConstants.F_SETFD, 0)
+                }
+            } catch (_: Exception) {}
             val proc = pb.start()
             tunProcess = proc
             sendLog("[TUN] tun2socks dijalankan (FD=$fd -> 127.0.0.1:$socksPort)", true)
