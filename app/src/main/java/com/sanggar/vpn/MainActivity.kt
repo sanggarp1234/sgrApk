@@ -521,7 +521,8 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {
-            startService(intent)
+            setCheckboxesEnabled(false)
+        startService(intent)
         }
     }
 
@@ -850,4 +851,13 @@ class MainActivity : AppCompatActivity() {
         }
         return super.dispatchTouchEvent(ev)
     }
+
+    private fun setCheckboxesEnabled(enabled: Boolean) {
+        cbPayload.isEnabled = enabled
+        cbEnhanced.isEnabled = enabled
+        cbDns.isEnabled = enabled
+        cbSsl.isEnabled = enabled
+        cbV2ray.isEnabled = enabled
+    }
+
 }
