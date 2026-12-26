@@ -56,7 +56,7 @@ jobs:
 
           cp -f "$OUT_ROOT/arm64-v8a/libhev-socks5-tunnel.so" "$PWD/out/libhev-socks5-tunnel-arm64-v8a.so"
           cp -f "$OUT_ROOT/armeabi-v7a/libhev-socks5-tunnel.so" "$PWD/out/libhev-socks5-tunnel-armeabi-v7a.so"
-          sha256sum "$PWD/out"/libhev-socks5-tunnel-*.so \vert{} tee "$PWD/out/SHA256SUMS.txt"
+          sha256sum "$PWD/out"/libhev-socks5-tunnel-*.so | tee "$PWD/out/SHA256SUMS.txt"
 
       - name: Publish to Release hev-so-latest
         uses: softprops/action-gh-release@v2
