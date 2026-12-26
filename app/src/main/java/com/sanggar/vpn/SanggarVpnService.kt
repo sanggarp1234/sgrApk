@@ -32,6 +32,7 @@ class SanggarVpnService : VpnService() {
     private var localProxyServer: ServerSocket? = null
     private var socksServer: ServerSocket? = null
     private var tunProcess: Process? = null
+    private var v2rayController: Any? = null
     private val socksPort = 10808
 
     companion object {
@@ -116,6 +117,15 @@ class SanggarVpnService : VpnService() {
                             builder.addDnsServer("8.8.8.8")
                         }
                         vpnInterface = builder.establish()
+                        val v2Fd = vpnInterface?.fd ?: 0
+                        try {
+                            v2rayController = coreCtrl
+                            val startLoop = coreCtrl.javaClass.getMethod("startLoop", String::class.java, Int::class.javaPrimitiveType)
+                            startLoop.invoke(coreCtrl, v2rayRaw, v2Fd)
+                            sendLog("[V2RAY] CoreController startLoop aktif (FD=$v2Fd)", true)
+                        } catch (e: Exception) {
+                            sendLog("[V2RAY] startLoop: ${e.cause?.message ?: e.message}", true)
+                        }
                         updateNotification("VPN Aktif • V2Ray service running", ongoing = true, showTimer = true)
                         sendLog("SanggarVPN V2Ray ready to use", true)
                     } catch (cnfe: ClassNotFoundException) {
@@ -336,7 +346,8 @@ class SanggarVpnService : VpnService() {
     }
 
     private fun stopTunnel() {
-        try { try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
+        try { try { v2rayController?.javaClass?.getMethod("stopLoop")?.invoke(v2rayController); v2rayController = null } catch (_: Exception) {}
+        try { tunProcess?.destroy(); tunProcess = null } catch (_: Exception) {}
         try { socksServer?.close(); socksServer = null } catch (_: Exception) {}
         localProxyServer?.close(); localProxyServer = null } catch (_: Exception) {}
         try { sshSession?.disconnect(); sshSession = null } catch (_: Exception) {}
@@ -515,7 +526,7 @@ class SanggarVpnService : VpnService() {
                         if (line.isNotBlank()) sendLog("[TUN] $line", true)
                     }
                     val code = proc.waitFor()
-                    sendLog("[TUN] tun2socks berhenti (exit=$code)", code == 0)
+                    sendLog("[TUN] tun2socks berhenti (exit=$code)", true)
                 } catch (_: Exception) {}
             }.start()
         } catch (e: Exception) {
