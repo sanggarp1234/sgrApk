@@ -23,6 +23,11 @@ import javax.net.ssl.SNIHostName
 import javax.net.ssl.SSLParameters
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
+import android.net.ConnectivityManager
+import android.net.IpPrefix
+import android.net.LinkProperties
+import java.net.Inet4Address
+import java.net.InetAddress
 
 class SanggarVpnService : VpnService() {
 
@@ -33,7 +38,7 @@ class SanggarVpnService : VpnService() {
     private var socksServer: ServerSocket? = null
     private var tunProcess: Process? = null
     private var v2rayController: Any? = null
-    private val socksPort = 10808
+    private val socksPort = 10909
     private val hevForwardPort = 10909
     private val hevRemotePort = 10809
 
@@ -203,7 +208,12 @@ class SanggarVpnService : VpnService() {
                     sendLog("[DNS] DNS aktif: 8.8.8.8 / 1.1.1.1", true)
                 }
                 try {
-                    builder.addDisallowedApplication(packageName)
+                    applyBypassRoutes(
+                        builder = builder,
+                        sshHostOrIp = host,
+                        proxyHostOrIp = remoteProxy,
+                        excludeSelfPackage = true
+                    )
                 } catch (_: Exception) {}
 
                 val openIntent = PendingIntent.getActivity(
@@ -630,8 +640,11 @@ class SanggarVpnService : VpnService() {
                         }
                     }
                     if (!ready) sendLog("[TUN] Warning: Forward 127.0.0.1:$hevForwardPort belum merespons", false)
-                    val socksTest = testSocks5Forward(hevForwardPort)
-                    sendLog("[SOCKS5 TEST] $socksTest", true)
+                    verifyLocalSocks5WithRetry(
+                        host = "127.0.0.1",
+                        port = hevForwardPort,
+                        onLog = { msg -> sendLog(msg, true) }
+                    )
                     val statsRunning = java.util.concurrent.atomic.AtomicBoolean(true)
                     val statsThread = Thread {
                         var lastTx = -1L
@@ -666,6 +679,90 @@ class SanggarVpnService : VpnService() {
         } catch (e: Exception) {
             sendLog("[TUN] ERROR: ${e.message}", true)
         }
+    }
+
+
+    private fun applyBypassRoutes(
+        builder: VpnService.Builder,
+        sshHostOrIp: String,
+        proxyHostOrIp: String? = null,
+        excludeSelfPackage: Boolean = true
+    ) {
+        if (excludeSelfPackage) {
+            runCatching { builder.addDisallowedApplication(packageName) }
+        }
+
+        val targets = buildSet {
+            if (sshHostOrIp.isNotBlank()) add(sshHostOrIp.substringBefore(":").trim())
+            if (!proxyHostOrIp.isNullOrBlank()) add(proxyHostOrIp.substringBefore(":").trim())
+        }
+
+        val resolvedIps = mutableSetOf<InetAddress>()
+        for (target in targets) {
+            runCatching {
+                InetAddress.getAllByName(target).forEach { resolvedIps.add(it) }
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val activeNet = cm?.activeNetwork
+            val lp: LinkProperties? = cm?.getLinkProperties(activeNet)
+            val defaultGw = lp?.routes?.firstOrNull { it.isDefaultRoute }?.gateway
+
+            if (defaultGw != null) {
+                for (ip in resolvedIps) {
+                    val prefix = if (ip is Inet4Address) 32 else 128
+                    runCatching {
+                        builder.excludeRoute(IpPrefix(ip, prefix))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun verifyLocalSocks5WithRetry(
+        host: String = "127.0.0.1",
+        port: Int = hevForwardPort,
+        attempts: Int = 4,
+        initialDelayMs: Long = 350L,
+        retryDelayMs: Long = 400L,
+        timeoutMs: Int = 1500,
+        onLog: (String) -> Unit
+    ): Boolean {
+        Thread.sleep(initialDelayMs)
+        var lastError: String? = null
+
+        for (i in 1..attempts) {
+            try {
+                Socket().use { socket ->
+                    socket.soTimeout = timeoutMs
+                    socket.connect(InetSocketAddress(host, port), timeoutMs)
+
+                    val out = socket.getOutputStream()
+                    val input = socket.getInputStream()
+                    out.write(byteArrayOf(0x05, 0x01, 0x00))
+                    out.flush()
+
+                    val resp = ByteArray(2)
+                    val read = input.read(resp)
+                    if (read == 2 && resp[0] == 0x05.toByte() && resp[1] != 0xFF.toByte()) {
+                        onLog("[SOCKS5 TEST] OK ($host:$port) pada percobaan ke-$i")
+                        return true
+                    }
+                    lastError = "invalid handshake reply (${resp.joinToString()})"
+                }
+            } catch (e: Exception) {
+                lastError = "${e.javaClass.simpleName}: ${e.message}"
+            }
+
+            if (i < attempts) {
+                Thread.sleep(retryDelayMs)
+            }
+        }
+
+        onLog("[SOCKS5 TEST] WARN at SOCKS5_HANDSHAKE ($host:$port): $lastError")
+        return false
     }
 
 }
