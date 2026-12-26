@@ -6,6 +6,10 @@ android {
     namespace = "com.sanggar.vpn"
     compileSdk = 34
     defaultConfig {
+        ndk {
+            abiFilters.addAll(listOf("arm64-v8a", "armeabi-v7a"))
+        }
+
         applicationId = "com.sanggar.vpn"
         minSdk = 24
         targetSdk = 34
